@@ -74,8 +74,8 @@ export async function seedSpecialties() {
   console.log(`Successfully seeded ${CORE_SPECIALTIES.length} core specialties.`);
 }
 
-export async function seedAdmins() {
-  console.log('Seeding Admin and Super Admin accounts...');
+export async function seedSuperAdmin() {
+  console.log('Seeding Root Super Admin account...');
 
   const argonOptions = {
     type: argon2.argon2id,
@@ -84,34 +84,12 @@ export async function seedAdmins() {
     parallelism: 1,
   };
 
-  const adminHash = await argon2.hash('Admin123!', argonOptions);
-  const superAdminHash = await argon2.hash('SuperAdmin123!', argonOptions);
-
-  const adminUser = await prisma.user.upsert({
-    where: { email: 'admin@proroute.com' },
-    update: {
-      role: Role.ADMIN,
-      isEmailVerified: true,
-      status: UserStatus.ACTIVE,
-      passwordHash: adminHash,
-    },
-    create: {
-      email: 'admin@proroute.com',
-      passwordHash: adminHash,
-      role: Role.ADMIN,
-      isEmailVerified: true,
-      status: UserStatus.ACTIVE,
-      patient: {
-        create: {
-          name: 'Platform Administrator',
-        },
-      },
-    },
-  });
-  console.log(`- Upserted Admin: ${adminUser.email} (Role: ${adminUser.role})`);
+  const superAdminEmail = process.env.SUPERADMIN_EMAIL || 'superadmin@curalink.health';
+  const superAdminPassword = process.env.SUPERADMIN_PASSWORD || 'SuperAdmin123!';
+  const superAdminHash = await argon2.hash(superAdminPassword, argonOptions);
 
   const superAdminUser = await prisma.user.upsert({
-    where: { email: 'superadmin@proroute.com' },
+    where: { email: superAdminEmail },
     update: {
       role: Role.SUPER_ADMIN,
       isEmailVerified: true,
@@ -119,7 +97,7 @@ export async function seedAdmins() {
       passwordHash: superAdminHash,
     },
     create: {
-      email: 'superadmin@proroute.com',
+      email: superAdminEmail,
       passwordHash: superAdminHash,
       role: Role.SUPER_ADMIN,
       isEmailVerified: true,
@@ -137,7 +115,7 @@ export async function seedAdmins() {
 async function main() {
   try {
     await seedSpecialties();
-    await seedAdmins();
+    await seedSuperAdmin();
   } catch (error) {
     console.error('Failed to seed database:', error);
     process.exit(1);

@@ -1,7 +1,10 @@
+import path from 'path';
 import dotenv from 'dotenv';
 import { z } from 'zod';
 
+// Load .env from cwd and fallback to server/.env if invoked from monorepo root
 dotenv.config();
+dotenv.config({ path: path.resolve(process.cwd(), 'server/.env') });
 
 const envSchema = z.object({
   PORT: z.coerce.number().default(5000),
@@ -15,11 +18,17 @@ const envSchema = z.object({
   SMTP_PORT: z.coerce.number().default(587),
   SMTP_USER: z.string().optional(),
   SMTP_PASS: z.string().optional(),
-  SMTP_FROM: z.string().default('ProRoute Health <no-reply@proroute.health>'),
+  SMTP_FROM: z.string().default('CuraLink Health <no-reply@curalink.health>'),
   RESEND_API_KEY: z.string().optional(),
   SENDGRID_API_KEY: z.string().optional(),
   GOOGLE_CLIENT_ID: z.string().default('mock-google-client-id.apps.googleusercontent.com'),
   REDIS_URL: z.string().optional(),
+  AWS_ACCESS_KEY_ID: z.string().optional(),
+  AWS_SECRET_ACCESS_KEY: z.string().optional(),
+  AWS_REGION: z.string().default('us-east-1'),
+  AWS_S3_BUCKET: z.string().optional(),
+  AWS_S3_ENDPOINT: z.string().optional(),
+  STORAGE_PROVIDER: z.enum(['s3', 'mock']).default('mock'),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);

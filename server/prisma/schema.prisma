@@ -39,12 +39,15 @@ model User {
   passwordResetExpires     DateTime?
   failedLoginAttempts      Int            @default(0)
   lockUntil                DateTime?
+  avatarUrl                String?
   createdAt                DateTime       @default(now())
   updatedAt                DateTime       @updatedAt
 
-  patient       Patient?
-  professional  Professional?
-  refreshTokens RefreshToken[]
+  patient           Patient?
+  professional      Professional?
+  refreshTokens     RefreshToken[]
+  uploadedDocuments MedicalDocument[] @relation("UserUploadedDocuments")
+  adminInvitationsCreated AdminInvitation[] @relation("AdminInvitedBy")
 }
 
 model Patient {
@@ -63,6 +66,7 @@ model Patient {
   updatedAt             DateTime  @updatedAt
 
   appointments          Appointment[]
+  medicalDocuments      MedicalDocument[] @relation("PatientMedicalDocuments")
 }
 
 model Professional {
@@ -136,8 +140,6 @@ model Specialty {
   updatedAt     DateTime       @updatedAt
 
   professionals Professional[]
-
-  @@index([slug])
 }
 
 model RefreshToken {
@@ -165,9 +167,9 @@ enum AppointmentStatus {
 model Appointment {
   id                 String            @id @default(uuid())
   patientId          String
-  patient            Patient           @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  patient            Patient           @relation(fields: [patientId], references: [id], onDelete: Restrict)
   professionalId     String
-  professional       Professional      @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  professional       Professional      @relation(fields: [professionalId], references: [id], onDelete: Restrict)
   startTimeUtc       DateTime
   endTimeUtc         DateTime
   status             AppointmentStatus @default(PENDING)
@@ -184,6 +186,7 @@ model Appointment {
   updatedAt          DateTime          @updatedAt
 
   statusHistory      AppointmentStatusHistory[]
+  documents          MedicalDocument[]
 
   @@index([patientId, startTimeUtc])
   @@index([professionalId, startTimeUtc])
@@ -201,4 +204,61 @@ model AppointmentStatusHistory {
   createdAt     DateTime           @default(now())
 
   @@index([appointmentId])
+}
+
+enum DocumentCategory {
+  LAB_REPORT
+  PRESCRIPTION
+  IMAGING_XRAY
+  DOCTOR_CREDENTIAL
+  AVATAR
+  OTHER
+}
+
+model MedicalDocument {
+  id            String           @id @default(uuid())
+  appointmentId String?
+  appointment   Appointment?     @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  patientId     String?
+  patient       Patient?         @relation("PatientMedicalDocuments", fields: [patientId], references: [id], onDelete: Restrict)
+  uploadedById  String
+  uploadedBy    User             @relation("UserUploadedDocuments", fields: [uploadedById], references: [id], onDelete: Restrict)
+  title         String
+  fileName      String
+  fileSize      Int              // in bytes
+  mimeType      String
+  s3Key         String           @unique
+  category      DocumentCategory @default(LAB_REPORT)
+  isArchived    Boolean          @default(false)
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  @@index([appointmentId])
+  @@index([patientId])
+  @@index([uploadedById])
+  @@index([category])
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  REVOKED
+  EXPIRED
+}
+
+model AdminInvitation {
+  id          String           @id @default(uuid())
+  email       String
+  role        Role             @default(ADMIN)
+  token       String           @unique
+  status      InvitationStatus @default(PENDING)
+  expiresAt   DateTime
+  invitedById String
+  invitedBy   User             @relation("AdminInvitedBy", fields: [invitedById], references: [id], onDelete: Cascade)
+  acceptedAt  DateTime?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@index([email])
+  @@index([status])
 }
