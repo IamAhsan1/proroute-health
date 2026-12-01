@@ -1,0 +1,190 @@
+name: CI Pipeline
+
+on:
+  push:
+    branches: [main, staging]
+  pull_request:
+    branches: [main, staging]
+  workflow_dispatch:
+
+# Cancel redundant in-progress runs on feature branches, never on main
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+# Principle of least privilege: read-only repository access
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: "20"
+
+jobs:
+  # ==========================================================================
+  # Job 1: Static Analysis, Prisma Schema Validation & Dependency Audit
+  # ==========================================================================
+  quality:
+    name: Lint & Schema Validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies (reproducible lockfile install)
+        run: npm ci
+
+      - name: Run ESLint across monorepo
+        run: npm run lint
+
+      - name: Validate Prisma schema
+        run: npm run --workspace=server prisma:validate
+        env:
+          DATABASE_URL: postgresql://ci_user:ci_pass@localhost:5432/curalink_ci?schema=public
+
+      - name: Security dependency audit (advisory)
+        run: npm audit --omit=dev --audit-level=high
+        continue-on-error: true
+
+  # ==========================================================================
+  # Job 2: Backend Tests (232+ Vitest suites) & Strict TypeScript Build
+  # ==========================================================================
+  server:
+    name: Server Tests & Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://ci_user:ci_pass@localhost:5432/curalink_ci?schema=public
+      JWT_ACCESS_SECRET: ci-test-access-secret-key-minimum-32-characters-long
+      JWT_REFRESH_SECRET: ci-test-refresh-secret-key-minimum-32-characters-long
+      CORS_ORIGIN: http://localhost:5173
+      CLIENT_URL: http://localhost:5173
+      STORAGE_PROVIDER: mock
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma Client
+        run: npm run --workspace=server prisma:generate
+
+      - name: Run Server Vitest Suite (Auth, Concurrency, IDOR, S3, Red-Team)
+        run: npm run test:server
+
+      - name: Build Server (TypeScript strict compile)
+        run: npm run build:server
+
+  # ==========================================================================
+  # Job 3: Frontend Tests (49+ Vitest/RTL tests) & Production Vite Bundle
+  # ==========================================================================
+  client:
+    name: Client Tests & Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run Client Vitest Suite
+        run: npm run test:client
+
+      - name: Build Client Production Bundle (tsc + vite build)
+        run: npm run build:client
+
+  # ==========================================================================
+  # Job 4: Real PostgreSQL 16 Migration Verification (Production Dry-Run)
+  # ==========================================================================
+  migrations:
+    name: PostgreSQL Migration Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ci_user
+          POSTGRES_PASSWORD: ci_pass
+          POSTGRES_DB: curalink_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U ci_user -d curalink_ci"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      DATABASE_URL: postgresql://ci_user:ci_pass@localhost:5432/curalink_ci?schema=public
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Apply all Prisma migrations from scratch (prisma migrate deploy)
+        run: npm run --workspace=server prisma:migrate:prod
+
+      - name: Verify zero schema drift against applied migrations
+        run: npx --workspace=server prisma migrate status
+
+  # ==========================================================================
+  # Job 5: Single Required Branch Protection Gate (Enterprise Aggregator)
+  # ==========================================================================
+  ci-gate:
+    name: CI Gate
+    runs-on: ubuntu-latest
+    needs: [quality, server, client, migrations]
+    if: always()
+
+    steps:
+      - name: Verify all CI jobs succeeded
+        run: |
+          if [ "${{ needs.quality.result }}" != "success" ] || \
+             [ "${{ needs.server.result }}" != "success" ] || \
+             [ "${{ needs.client.result }}" != "success" ] || \
+             [ "${{ needs.migrations.result }}" != "success" ]; then
+            echo "❌ One or more CI checks failed:"
+            echo "  - quality:    ${{ needs.quality.result }}"
+            echo "  - server:     ${{ needs.server.result }}"
+            echo "  - client:     ${{ needs.client.result }}"
+            echo "  - migrations: ${{ needs.migrations.result }}"
+            exit 1
+          fi
+          echo "✅ All CI quality, test, build, and PostgreSQL migration gates passed!"
