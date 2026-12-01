@@ -40,7 +40,7 @@ export function getEmailQueue(): Queue | null {
 }
 
 export async function enqueueEmailJob(payload: EmailJobPayload): Promise<void> {
-  const queue = getEmailQueue();
+  const queue = process.env.NODE_ENV === 'test' ? null : getEmailQueue();
 
   if (queue) {
     try {
