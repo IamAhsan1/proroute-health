@@ -61,6 +61,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ci_user
+          POSTGRES_PASSWORD: ci_pass
+          POSTGRES_DB: curalink_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U ci_user -d curalink_ci"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
     env:
       NODE_ENV: test
       DATABASE_URL: postgresql://ci_user:ci_pass@localhost:5432/curalink_ci?schema=public
@@ -85,6 +100,9 @@ jobs:
 
       - name: Generate Prisma Client
         run: npm run --workspace=server prisma:generate
+
+      - name: Apply Prisma migrations to ephemeral CI PostgreSQL
+        run: npm run --workspace=server prisma:migrate:prod
 
       - name: Run Server Vitest Suite (Auth, Concurrency, IDOR, S3, Red-Team)
         run: npm run test:server
