@@ -209,7 +209,7 @@ export const AdminSpecialtiesPage: React.FC<AdminSpecialtiesPageProps> = ({ curr
             Medical Specialties Management
           </h1>
           <p className="text-on-surface-variant text-xs sm:text-sm max-w-2xl">
-            Create, configure, and curate medical specialties. These define doctor qualification options and patient discovery filters across ProRoute.
+            Create, configure, and curate medical specialties. These define doctor qualification options and patient discovery filters across CuraLink.
           </p>
         </div>
 

@@ -38,10 +38,10 @@ export const RejectionReasonModal: React.FC<RejectionReasonModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="text-outline hover:text-on-surface p-1 rounded-lg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
+            className="p-1.5 rounded-xl text-outline hover:text-on-surface hover:bg-surface-container-highest active:scale-95 transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/40"
             aria-label="Close Modal"
           >
-            <X className="w-4 h-4" />
+            <X className="w-5 h-5" />
           </button>
         </div>
 

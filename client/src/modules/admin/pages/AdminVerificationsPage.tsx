@@ -5,6 +5,7 @@ import { UserProfile } from '../../../api/client';
 import { AuditMetricsCards } from '../components/AuditMetricsCards';
 import { VerificationQueueTable } from '../components/VerificationQueueTable';
 import { RejectionReasonModal } from '../components/RejectionReasonModal';
+import { DoctorApplicationDetailsModal } from '../components/DoctorApplicationDetailsModal';
 import {
   ShieldAlert,
   Ban,
@@ -23,14 +24,17 @@ export const AdminVerificationsPage: React.FC<AdminVerificationsPageProps> = ({ 
   const queryClient = useQueryClient();
 
   const [rejectingDoctor, setRejectingDoctor] = useState<PendingDoctor | null>(null);
+  const [inspectingDoctor, setInspectingDoctor] = useState<PendingDoctor | null>(null);
   const [actionFeedback, setActionFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   // 1. Fetch pending doctors queue
-  const { data, isLoading, isError, error } = useQuery({
+  const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
     queryKey: ['pendingDoctors'],
     queryFn: () => doctorService.getPendingDoctors(1, 50),
     enabled: !!currentUser && (currentUser.role === 'ADMIN' || currentUser.role === 'SUPER_ADMIN'),
-    staleTime: 1000 * 30,
+    staleTime: 0,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
   });
 
   const pendingDoctors = data?.pendingDoctors || [];
@@ -65,6 +69,40 @@ export const AdminVerificationsPage: React.FC<AdminVerificationsPageProps> = ({ 
     },
     onError: (err: any) => {
       const msg = err.response?.data?.message || err.response?.data?.error || 'Failed to reject doctor';
+      setActionFeedback({ type: 'error', text: msg });
+    },
+  });
+
+  // 4. Mutation for suspending doctor
+  const suspendMutation = useMutation({
+    mutationFn: (id: string) => doctorService.suspendDoctor(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['pendingDoctors'] });
+      queryClient.invalidateQueries({ queryKey: ['approvedDoctors'] });
+      setActionFeedback({
+        type: 'success',
+        text: 'Doctor has been suspended and hidden from the public directory.',
+      });
+    },
+    onError: (err: any) => {
+      const msg = err.response?.data?.message || err.response?.data?.error || 'Failed to suspend doctor';
+      setActionFeedback({ type: 'error', text: msg });
+    },
+  });
+
+  // 5. Mutation for reactivating doctor
+  const reactivateMutation = useMutation({
+    mutationFn: (id: string) => doctorService.reactivateDoctor(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['pendingDoctors'] });
+      queryClient.invalidateQueries({ queryKey: ['approvedDoctors'] });
+      setActionFeedback({
+        type: 'success',
+        text: 'Doctor has been reactivated and restored to the public directory.',
+      });
+    },
+    onError: (err: any) => {
+      const msg = err.response?.data?.message || err.response?.data?.error || 'Failed to reactivate doctor';
       setActionFeedback({ type: 'error', text: msg });
     },
   });
@@ -117,11 +155,12 @@ export const AdminVerificationsPage: React.FC<AdminVerificationsPageProps> = ({ 
         <Button
           variant="outline"
           size="sm"
-          onClick={() => queryClient.invalidateQueries({ queryKey: ['pendingDoctors'] })}
+          onClick={() => refetch()}
+          disabled={isFetching}
           className="gap-1.5 text-xs self-start sm:self-auto"
         >
-          <RefreshCw className="w-3.5 h-3.5" />
-          Refresh Queue
+          <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin text-primary' : ''}`} />
+          {isFetching ? 'Refreshing...' : 'Refresh Queue'}
         </Button>
       </div>
 
@@ -164,7 +203,21 @@ export const AdminVerificationsPage: React.FC<AdminVerificationsPageProps> = ({ 
         onApprove={(id) => approveMutation.mutate(id)}
         isApproving={approveMutation.isPending}
         onStartReject={(doc) => setRejectingDoctor(doc)}
+        onInspectDoctor={(doc) => setInspectingDoctor(doc)}
       />
+
+      {/* Doctor Full Application Details Modal */}
+      {inspectingDoctor && (
+        <DoctorApplicationDetailsModal
+          doctor={inspectingDoctor}
+          onClose={() => setInspectingDoctor(null)}
+          onApprove={(id) => approveMutation.mutate(id)}
+          isApproving={approveMutation.isPending}
+          onStartReject={(doc) => setRejectingDoctor(doc)}
+          onSuspend={(id) => suspendMutation.mutate(id)}
+          onReactivate={(id) => reactivateMutation.mutate(id)}
+        />
+      )}
 
       {/* Rejection Modal */}
       {rejectingDoctor && (

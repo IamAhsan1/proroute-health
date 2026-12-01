@@ -22,7 +22,7 @@ describe('AdminVerificationsPage Component', () => {
 
   const mockAdminUser: UserProfile = {
     id: 'admin-1',
-    email: 'admin@proroute.health',
+    email: 'admin@curalink.health',
     role: 'ADMIN',
     createdAt: new Date().toISOString(),
     isEmailVerified: true,
@@ -99,8 +99,43 @@ describe('AdminVerificationsPage Component', () => {
     expect(screen.getByText('MD-998877')).toBeDefined();
     expect(screen.getByText('State Medical Board')).toBeDefined();
     expect(screen.getByText('Diagnostic Medicine')).toBeDefined();
+    expect(screen.getByText('Review')).toBeDefined();
     expect(screen.getByText('Approve')).toBeDefined();
     expect(screen.getByText('Reject')).toBeDefined();
+  });
+
+  it('opens full application details modal when clicking "Review" button', async () => {
+    vi.spyOn(axiosInstance, 'get').mockResolvedValue({
+      data: {
+        success: true,
+        data: [mockPendingDoctor],
+        pagination: { total: 1, page: 1, limit: 50 },
+      },
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          <AdminVerificationsPage currentUser={mockAdminUser} />
+        </BrowserRouter>
+      </QueryClientProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Review')).toBeDefined();
+    });
+
+    // Click Review button
+    screen.getByText('Review').click();
+
+    // Verify modal is displayed with full clinical application details
+    await waitFor(() => {
+      expect(screen.getByText('Doctor Licensure Application Details')).toBeDefined();
+    });
+    expect(screen.getByText('Medical Specialty')).toBeDefined();
+    expect(screen.getByText('Doctor Bio & Practice Summary')).toBeDefined();
+    expect(screen.getByText(/Board-certified diagnostician specializing in infectious diseases/i)).toBeDefined();
+    expect(screen.getByText('License & Medical Board')).toBeDefined();
   });
 
   it('renders "Queue Clear!" empty state when no pending doctors exist', async () => {

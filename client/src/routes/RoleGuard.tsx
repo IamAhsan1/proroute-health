@@ -6,13 +6,14 @@ import { Lock } from 'lucide-react';
 export interface RoleGuardProps {
   user: UserProfile | null;
   allowedRoles?: Array<'PATIENT' | 'DOCTOR' | 'ADMIN' | 'SUPER_ADMIN'>;
+  redirectTo?: string;
   children?: React.ReactNode;
 }
 
-export const RoleGuard: React.FC<RoleGuardProps> = ({ user, allowedRoles, children }) => {
-  // 1. Unauthenticated gate: redirect to public root / auth
+export const RoleGuard: React.FC<RoleGuardProps> = ({ user, allowedRoles, redirectTo, children }) => {
+  // 1. Unauthenticated gate: redirect to specified destination or public root / auth
   if (!user) {
-    return <Navigate to="/" replace />;
+    return <Navigate to={redirectTo || "/"} replace />;
   }
 
   // 2. Role authorization gate

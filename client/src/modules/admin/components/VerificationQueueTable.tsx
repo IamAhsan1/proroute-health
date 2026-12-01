@@ -1,5 +1,7 @@
 import React from 'react';
 import { PendingDoctor } from '../../../services/doctor.service';
+import { documentService } from '../../../services/document.service';
+import { UserAvatar } from '../../../components/UserAvatar';
 import {
   FileText,
   AlertCircle,
@@ -10,6 +12,7 @@ import {
   ExternalLink,
   Check,
   X,
+  Eye,
 } from 'lucide-react';
 import { Button, Badge } from '../../../components/ui';
 
@@ -21,6 +24,7 @@ interface VerificationQueueTableProps {
   onApprove: (id: string) => void;
   isApproving: boolean;
   onStartReject: (doc: PendingDoctor) => void;
+  onInspectDoctor?: (doc: PendingDoctor) => void;
 }
 
 export const VerificationQueueTable: React.FC<VerificationQueueTableProps> = ({
@@ -31,7 +35,21 @@ export const VerificationQueueTable: React.FC<VerificationQueueTableProps> = ({
   onApprove,
   isApproving,
   onStartReject,
+  onInspectDoctor,
 }) => {
+  const handleViewCredential = async (profId: string, credentialUrl: string) => {
+    if (credentialUrl.startsWith('http://') || credentialUrl.startsWith('https://')) {
+      window.open(credentialUrl, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    try {
+      const { downloadUrl } = await documentService.getDoctorCredentialUrl(profId);
+      window.open(downloadUrl, '_blank', 'noopener,noreferrer');
+    } catch (err: any) {
+      alert(err.response?.data?.error || 'Unable to open doctor credential PDF');
+    }
+  };
+
   return (
     <div className="bg-surface-container border border-surface-container-highest rounded-2xl shadow-sm overflow-hidden flex flex-col">
       <div className="p-4 bg-surface-container-high/60 border-b border-surface-container-highest flex items-center justify-between">
@@ -91,20 +109,29 @@ export const VerificationQueueTable: React.FC<VerificationQueueTableProps> = ({
                   <tr key={doc.id} className="hover:bg-surface-container-high/40 transition-colors">
                     {/* Doctor Name & Email */}
                     <td className="py-4 px-4">
-                      <div className="flex flex-col">
-                        <span className="font-semibold text-on-surface text-sm">{doctorName}</span>
-                        <span className="text-[11px] text-outline font-mono">{doctorEmail}</span>
-                        {isVerified ? (
-                          <span className="inline-flex items-center gap-1 text-[10px] text-primary mt-0.5 font-medium">
-                            <CheckCircle className="w-3 h-3 text-primary" />
-                            Email Verified
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 text-[10px] text-error mt-0.5 font-medium">
-                            <AlertTriangle className="w-3 h-3 text-error" />
-                            Email Unverified
-                          </span>
-                        )}
+                      <div className="flex items-center gap-3">
+                        <UserAvatar
+                          userId={doc.user?.id || doc.userId}
+                          avatarKey={doc.user?.avatarUrl || doc.avatarUrl}
+                          name={doctorName}
+                          className="w-10 h-10 rounded-xl border border-primary/20 shrink-0 shadow-sm"
+                          fallbackClassName="text-xs font-bold bg-primary/10 text-primary"
+                        />
+                        <div className="flex flex-col min-w-0 max-w-xs">
+                          <span className="font-semibold text-on-surface text-sm truncate">{doctorName}</span>
+                          <span className="text-[11px] text-outline font-mono truncate">{doctorEmail}</span>
+                          {isVerified ? (
+                            <span className="inline-flex items-center gap-1 text-[10px] text-primary mt-0.5 font-medium">
+                              <CheckCircle className="w-3 h-3 text-primary" />
+                              Email Verified
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 text-[10px] text-error mt-0.5 font-medium">
+                              <AlertTriangle className="w-3 h-3 text-error" />
+                              Email Unverified
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </td>
 
@@ -141,7 +168,7 @@ export const VerificationQueueTable: React.FC<VerificationQueueTableProps> = ({
                           {doc.yearsOfExperience !== null ? `${doc.yearsOfExperience} yrs exp` : 'N/A'}
                         </span>
                         <span className="text-secondary font-mono font-bold">
-                          ${doc.consultationFee ? Number(doc.consultationFee).toFixed(2) : '0.00'}
+                          Rs. {doc.consultationFee ? Number(doc.consultationFee).toLocaleString('en-PK') : '0'}
                         </span>
                       </div>
                     </td>
@@ -149,15 +176,14 @@ export const VerificationQueueTable: React.FC<VerificationQueueTableProps> = ({
                     {/* Document Link */}
                     <td className="py-4 px-4">
                       {doc.credentialDocumentUrl ? (
-                        <a
-                          href={doc.credentialDocumentUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
+                        <button
+                          type="button"
+                          onClick={() => handleViewCredential(doc.id, doc.credentialDocumentUrl!)}
                           className="inline-flex items-center gap-1 text-primary hover:underline font-medium focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary rounded"
                         >
                           <ExternalLink className="w-3.5 h-3.5" />
                           View PDF
-                        </a>
+                        </button>
                       ) : (
                         <span className="text-outline italic">No attachment</span>
                       )}
@@ -166,6 +192,19 @@ export const VerificationQueueTable: React.FC<VerificationQueueTableProps> = ({
                     {/* Action Buttons */}
                     <td className="py-4 px-4 text-right">
                       <div className="inline-flex items-center gap-2 justify-end">
+                        {onInspectDoctor && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => onInspectDoctor(doc)}
+                            className="gap-1 text-xs font-medium h-8 text-primary hover:bg-primary/10"
+                            title="Review full doctor profile & licensure details"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            Review
+                          </Button>
+                        )}
+
                         <Button
                           size="sm"
                           onClick={() => onApprove(doc.id)}

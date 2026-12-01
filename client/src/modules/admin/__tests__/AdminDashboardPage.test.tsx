@@ -58,7 +58,7 @@ describe('AdminDashboardPage Component (ADMIN vs SUPER_ADMIN)', () => {
 
   const adminUser: UserProfile = {
     id: 'admin-1',
-    email: 'opsadmin@proroute.health',
+    email: 'opsadmin@curalink.health',
     role: 'ADMIN',
     createdAt: new Date().toISOString(),
     isEmailVerified: true,
@@ -66,7 +66,7 @@ describe('AdminDashboardPage Component (ADMIN vs SUPER_ADMIN)', () => {
 
   const superAdminUser: UserProfile = {
     id: 'superadmin-1',
-    email: 'root@proroute.health',
+    email: 'root@curalink.health',
     role: 'SUPER_ADMIN',
     createdAt: new Date().toISOString(),
     isEmailVerified: true,

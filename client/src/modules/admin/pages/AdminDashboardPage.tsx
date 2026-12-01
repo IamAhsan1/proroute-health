@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { UserProfile } from '../../../api/client';
 import { doctorService } from '../../../services/doctor.service';
 import { specialtyService } from '../../../services/specialty.service';
+import { AdminTeamManagementModal } from '../components/AdminTeamManagementModal';
 import {
   ShieldAlert,
   ShieldCheck,
@@ -18,6 +19,7 @@ import {
   Crown,
   ArrowRight,
   Clock,
+  UserPlus,
 } from 'lucide-react';
 
 interface AdminDashboardPageProps {
@@ -27,13 +29,18 @@ interface AdminDashboardPageProps {
 export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ currentUser }) => {
   const isSuperAdmin = currentUser?.role === 'SUPER_ADMIN';
   const isAuthorized = currentUser?.role === 'ADMIN' || isSuperAdmin;
+  const [isTeamModalOpen, setIsTeamModalOpen] = useState(false);
 
   // 1. Live Pending Doctor Verifications Queue Count
   const { data: pendingData } = useQuery({
     queryKey: ['pendingDoctors'],
     queryFn: () => doctorService.getPendingDoctors(1, 50),
     enabled: !!currentUser && isAuthorized,
-    staleTime: 1000 * 30,
+    staleTime: 10000,               // 10 sec tak data fresh rahega
+    refetchInterval: 15000,         // Screen khuli ho to har 15 sec baad khud update hoga
+    refetchIntervalInBackground: false,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
   });
 
   // 2. Live Specialties Directory Stats
@@ -61,8 +68,8 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ currentU
   const adminDisplayName = currentUser?.email
     ? currentUser.email.split('@')[0]
     : isSuperAdmin
-    ? 'Super Administrator'
-    : 'Administrator';
+      ? 'Super Administrator'
+      : 'Administrator';
 
   return (
     <div className="w-full max-w-7xl mx-auto space-y-6 pb-12">
@@ -84,11 +91,10 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ currentU
               )}
             </span>
             <span
-              className={`text-xs px-2.5 py-0.5 rounded-full font-medium border ${
-                isSuperAdmin
+              className={`text-xs px-2.5 py-0.5 rounded-full font-medium border ${isSuperAdmin
                   ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30'
                   : 'bg-primary/10 text-primary border-primary/20'
-              }`}
+                }`}
             >
               {isSuperAdmin ? 'Root Privilege • Full System Access' : 'Clinical Operations Role'}
             </span>
@@ -317,7 +323,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ currentU
                 Bookings &amp; Appointments
               </h3>
               <p className="text-xs text-on-surface-variant mt-1.5 leading-relaxed">
-                Monitor platform-wide consultation activity, slot hold expirations, cancellation policies, and scheduling conflicts.
+                Monitor platform-wide consultations, appointment bookings, cancellation policies, and clinic schedules.
               </p>
             </div>
             <div className="text-xs font-semibold text-outline">
@@ -339,7 +345,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ currentU
             </span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {/* Super Admin Card 1: Payment Settlements */}
             <Link
               to="/admin/payments"
@@ -374,13 +380,35 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ currentU
                   Compliance &amp; Security Audit Logs
                 </h3>
                 <p className="text-xs text-on-surface-variant mt-1.5 leading-relaxed">
-                  Inspect immutable administrative audit trails, role escalations, licensure approvals, and PHI access telemetry.
+                  Inspect immutable administrative audit trails, role permissions, licensure approvals, and patient data privacy logs.
                 </p>
               </div>
               <div className="text-xs font-semibold text-amber-600 dark:text-amber-400">
                 <span>Open Compliance Logs</span>
               </div>
             </Link>
+
+            {/* Super Admin Card 3: Staff & Operations Team */}
+            <button
+              type="button"
+              onClick={() => setIsTeamModalOpen(true)}
+              className="group p-5 rounded-2xl bg-surface-container border border-amber-500/25 hover:border-amber-500/60 transition-all flex flex-col justify-between gap-4 shadow-xs text-left cursor-pointer"
+            >
+              <div>
+                <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
+                  <UserPlus className="w-5 h-5 text-amber-500" />
+                </div>
+                <h3 className="text-base font-bold text-on-surface group-hover:text-amber-500 transition-colors">
+                  Operations Staff &amp; Team Access
+                </h3>
+                <p className="text-xs text-on-surface-variant mt-1.5 leading-relaxed">
+                  Send secure email invitations to new administrators and manage staff access permissions.
+                </p>
+              </div>
+              <div className="text-xs font-semibold text-amber-600 dark:text-amber-400">
+                <span>Manage Staff Invitations &rarr;</span>
+              </div>
+            </button>
           </div>
         </div>
       ) : (
@@ -391,6 +419,13 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ currentU
           </span>
         </div>
       )}
+
+      {/* Super Admin Team Management Modal */}
+      <AdminTeamManagementModal
+        isOpen={isTeamModalOpen}
+        onClose={() => setIsTeamModalOpen(false)}
+        currentUser={currentUser}
+      />
     </div>
   );
 };
