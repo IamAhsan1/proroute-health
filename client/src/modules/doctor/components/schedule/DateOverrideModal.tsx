@@ -73,9 +73,9 @@ export const DateOverrideModal: React.FC<DateOverrideModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors"
+            className="p-1.5 rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest active:scale-95 transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/40"
           >
-            <X className="w-4 h-4" />
+            <X className="w-5 h-5" />
           </button>
         </div>
 

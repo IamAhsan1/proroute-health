@@ -2,7 +2,9 @@ import { axiosInstance } from '../api/axios';
 
 export interface PublicDoctor {
   id: string;
+  userId?: string;
   name: string;
+  avatarUrl?: string | null;
   specialty: {
     id: string;
     name: string;
@@ -63,10 +65,16 @@ export interface UpdateDoctorProfilePayload {
 
 export interface PendingDoctor {
   id: string;
+  userId?: string;
+  phone?: string | null;
+  avatarUrl?: string | null;
+  status?: 'ACTIVE' | 'SUSPENDED';
   user: {
     id: string;
     name: string;
     email: string;
+    avatarUrl?: string | null;
+    status?: 'ACTIVE' | 'SUSPENDED';
     isEmailVerified: boolean;
   };
   specialty: {
@@ -149,5 +157,30 @@ export const doctorService = {
       rejectionReason,
     });
     return res.data;
+  },
+
+  async suspendDoctor(professionalId: string): Promise<ApiResponse<DoctorProfile>> {
+    const res = await axiosInstance.patch<ApiResponse<DoctorProfile>>(`/api/v1/admin/doctors/${professionalId}/suspend`);
+    return res.data;
+  },
+
+  async reactivateDoctor(professionalId: string): Promise<ApiResponse<DoctorProfile>> {
+    const res = await axiosInstance.patch<ApiResponse<DoctorProfile>>(`/api/v1/admin/doctors/${professionalId}/reactivate`);
+    return res.data;
+  },
+
+  async getAllDoctors(params?: {
+    status?: string;
+    search?: string;
+    page?: number;
+    limit?: number;
+  }): Promise<{ doctors: PendingDoctor[]; pagination: PaginationMeta }> {
+    const res = await axiosInstance.get<PaginatedApiResponse<PendingDoctor>>('/api/v1/admin/doctors', {
+      params,
+    });
+    return {
+      doctors: res.data.data,
+      pagination: res.data.pagination,
+    };
   },
 };

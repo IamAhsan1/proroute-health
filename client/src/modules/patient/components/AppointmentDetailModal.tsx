@@ -4,7 +4,7 @@ import {
   Calendar,
   Clock,
   User,
-  DollarSign,
+  CreditCard,
   FileText,
   Building2,
   XCircle,
@@ -28,6 +28,7 @@ import {
   formatZonedRange,
 } from '../../../lib/timezone';
 import { getStatusBadgeConfig } from './AppointmentCard';
+import { AppointmentDocumentVault } from './AppointmentDocumentVault';
 
 interface AppointmentDetailModalProps {
   isOpen: boolean;
@@ -61,10 +62,10 @@ export const AppointmentDetailModal: React.FC<AppointmentDetailModalProps> = ({
 
   const steps = [
     {
-      title: 'Slot Reserved',
+      title: 'Appointment Requested',
       status: 'PENDING',
       timestamp: appt.createdAt,
-      desc: 'Temporary 10-minute hold initiated',
+      desc: 'Consultation hold initiated',
       completed: true,
     },
     {
@@ -178,9 +179,9 @@ export const AppointmentDetailModal: React.FC<AppointmentDetailModalProps> = ({
               <div>
                 <span className="text-outline text-[11px] block">Consultation Fee</span>
                 <span className="font-medium text-on-surface flex items-center gap-1 mt-0.5">
-                  <DollarSign className="w-3.5 h-3.5 text-primary" />
+                  <CreditCard className="w-3.5 h-3.5 text-primary" />
                   {appt.consultationFee !== null && appt.consultationFee > 0
-                    ? `$${appt.consultationFee}`
+                    ? `Rs. ${Number(appt.consultationFee).toLocaleString('en-PK')}`
                     : 'Free Consultation'}
                 </span>
               </div>
@@ -219,7 +220,7 @@ export const AppointmentDetailModal: React.FC<AppointmentDetailModalProps> = ({
           <div className="space-y-3 pt-2">
             <h4 className="text-xs font-bold text-on-surface uppercase tracking-wider flex items-center gap-1.5">
               <History className="w-3.5 h-3.5 text-outline" />
-              <span>Lifecycle Timeline</span>
+              <span>Appointment Timeline</span>
             </h4>
 
             <div className="relative pl-6 space-y-4 before:content-[''] before:absolute before:left-2.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-surface-container-highest">
@@ -265,11 +266,14 @@ export const AppointmentDetailModal: React.FC<AppointmentDetailModalProps> = ({
             </div>
           </div>
 
+          {/* Medical Documents & Vault */}
+          <AppointmentDocumentVault appointmentId={appt.id} />
+
           {/* Granular Audit Logs if statusHistory present */}
           {appt.statusHistory && appt.statusHistory.length > 0 && (
             <div className="rounded-xl bg-surface-container-lowest border border-surface-container-highest/60 p-3 space-y-2">
               <span className="text-[11px] font-bold text-outline uppercase tracking-wider block">
-                Audit Log Entries ({appt.statusHistory.length})
+                Status History & Updates ({appt.statusHistory.length})
               </span>
               <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
                 {appt.statusHistory.map((item) => (
@@ -279,7 +283,7 @@ export const AppointmentDetailModal: React.FC<AppointmentDetailModalProps> = ({
                   >
                     <div className="flex items-center gap-1.5">
                       <span className="font-mono text-outline text-[10px]">
-                        {item.fromStatus ? `${item.fromStatus} →` : 'INIT →'}
+                        {item.fromStatus ? `${item.fromStatus} →` : 'Created →'}
                       </span>
                       <span className="font-semibold text-on-surface">{item.toStatus}</span>
                       {item.reason && (

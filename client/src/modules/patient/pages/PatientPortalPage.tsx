@@ -102,7 +102,7 @@ export const PatientPortalPage: React.FC<PatientPortalPageProps> = ({ currentUse
           <div className="flex items-center gap-3 shrink-0 pt-3 md:pt-0 border-t md:border-t-0 border-surface-container-highest/60">
             <Link to="/portal/appointments">
               <Button size="sm" className="font-semibold text-xs gap-1.5 shadow-sm">
-                <span>View Full Queue</span>
+                <span>View All Appointments</span>
                 <ChevronRight className="w-3.5 h-3.5" />
               </Button>
             </Link>
@@ -122,8 +122,8 @@ export const PatientPortalPage: React.FC<PatientPortalPageProps> = ({ currentUse
         <div className="lg:col-span-2 rounded-2xl bg-surface-container/85 border border-surface-container-highest/60 p-6 flex flex-col gap-6 shadow-xl">
           <div className="flex items-center justify-between flex-wrap gap-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
-                <Stethoscope className="w-5 h-5 text-primary" />
+              <div className="size-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
+                <Stethoscope className="size-5 text-primary" />
               </div>
               <div>
                 <h3 className="font-headline font-bold text-base text-on-surface">Book Verified Medical Specialists</h3>
@@ -142,27 +142,27 @@ export const PatientPortalPage: React.FC<PatientPortalPageProps> = ({ currentUse
               to="/doctors?specialty=cardiology"
               className="p-4 rounded-xl bg-surface-container-highest/40 hover:bg-surface-container-highest/80 border border-outline-variant/30 transition-all flex flex-col gap-2 group focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
             >
-              <HeartPulse className="w-6 h-6 text-primary group-hover:scale-110 transition-transform" />
+              <HeartPulse className="size-6 text-primary group-hover:scale-110 transition-transform" />
               <span className="text-xs font-bold text-on-surface">Cardiology</span>
-              <span className="text-[11px] text-outline">Heart & vascular health</span>
+              <span className="text-[11px] text-outline">Heart &amp; vascular health</span>
             </Link>
 
             <Link
               to="/doctors?specialty=dermatology"
               className="p-4 rounded-xl bg-surface-container-highest/40 hover:bg-surface-container-highest/80 border border-outline-variant/30 transition-all flex flex-col gap-2 group focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-secondary"
             >
-              <Sparkles className="w-6 h-6 text-secondary group-hover:scale-110 transition-transform" />
+              <Sparkles className="size-6 text-secondary group-hover:scale-110 transition-transform" />
               <span className="text-xs font-bold text-on-surface">Dermatology</span>
-              <span className="text-[11px] text-outline">Skin, hair & nail care</span>
+              <span className="text-[11px] text-outline">Skin, hair &amp; nail care</span>
             </Link>
 
             <Link
               to="/doctors?specialty=pediatrics"
               className="p-4 rounded-xl bg-surface-container-highest/40 hover:bg-surface-container-highest/80 border border-outline-variant/30 transition-all flex flex-col gap-2 group focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-amber-400"
             >
-              <Baby className="w-6 h-6 text-amber-400 group-hover:scale-110 transition-transform" />
+              <Baby className="size-6 text-amber-400 group-hover:scale-110 transition-transform" />
               <span className="text-xs font-bold text-on-surface">Pediatrics</span>
-              <span className="text-[11px] text-outline">Child health & wellness</span>
+              <span className="text-[11px] text-outline">Child health &amp; wellness</span>
             </Link>
           </div>
         </div>
@@ -170,18 +170,18 @@ export const PatientPortalPage: React.FC<PatientPortalPageProps> = ({ currentUse
         {/* Emergency Notice Card */}
         <div className="rounded-2xl bg-gradient-to-br from-error/15 via-surface-container/90 to-surface-container border border-error/30 p-6 flex flex-col justify-between shadow-xl">
           <div className="flex flex-col gap-3">
-            <div className="w-12 h-12 rounded-xl bg-error/20 text-error flex items-center justify-center">
-              <AlertOctagon className="w-7 h-7 text-error" />
+            <div className="size-12 rounded-xl bg-error/20 text-error flex items-center justify-center">
+              <AlertOctagon className="size-7 text-error" />
             </div>
             <h4 className="font-headline font-bold text-base text-on-surface">Emergency Care Notice</h4>
-            <p className="text-xs text-on-surface-variant leading-relaxed">
-              ProRoute is for scheduled and non-emergency telemedicine. If you are experiencing chest pain, severe shortness of breath, loss of consciousness, or acute trauma, seek immediate hospital emergency care.
+            <p className="text-xs text-on-surface-variant leading-relaxed text-pretty">
+              CuraLink is for scheduled and non-emergency telemedicine. If you are experiencing chest pain, severe shortness of breath, loss of consciousness, or acute trauma, seek immediate hospital emergency care.
             </p>
           </div>
 
           <div className="pt-4 border-t border-error/20 flex items-center justify-between font-mono text-xs text-error font-bold">
             <span>EMERGENCY HELPLINE</span>
-            <span>911 / 1122</span>
+            <span className="tabular-nums">911 / 1122</span>
           </div>
         </div>
       </section>

@@ -37,7 +37,7 @@ export const doctorCredentialsSchema = z.object({
     .default(''),
   credentialDocumentUrl: z
     .string()
-    .url('Please provide a valid document URL')
+    .max(500)
     .optional()
     .or(z.literal(''))
     .default(''),

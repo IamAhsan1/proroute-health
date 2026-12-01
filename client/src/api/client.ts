@@ -42,6 +42,27 @@ export interface ChangePasswordPayload {
   newPassword: string;
 }
 
+export interface VerifiedInvitationData {
+  email: string;
+  role: 'ADMIN' | 'SUPER_ADMIN';
+  expiresAt: string;
+}
+
+export interface AdminInvitationItem {
+  id: string;
+  email: string;
+  role: 'ADMIN' | 'SUPER_ADMIN';
+  status: 'PENDING' | 'ACCEPTED' | 'REVOKED' | 'EXPIRED';
+  expiresAt: string;
+  acceptedAt: string | null;
+  createdAt: string;
+  invitedBy: {
+    id: string;
+    email: string;
+    name: string | null;
+  };
+}
+
 export interface UpdatePatientProfilePayload {
   name?: string;
   phone?: string | null;
@@ -58,6 +79,8 @@ export interface UserProfile {
   email: string;
   role: 'PATIENT' | 'DOCTOR' | 'ADMIN' | 'SUPER_ADMIN';
   createdAt: string;
+  avatarUrl?: string | null;
+  name?: string;
   isEmailVerified?: boolean;
   hasPassword?: boolean;
   patient?: {
@@ -79,6 +102,20 @@ export interface UserProfile {
     verificationStatus: string;
     consultationFee: number | null;
     bio: string | null;
+  } | null;
+}
+
+export interface AdminStaffItem {
+  id: string;
+  email: string;
+  role: 'ADMIN' | 'SUPER_ADMIN';
+  status: 'ACTIVE' | 'SUSPENDED';
+  avatarUrl: string | null;
+  createdAt: string;
+  updatedAt: string;
+  patient?: {
+    name: string;
+    phone: string | null;
   } | null;
 }
 
@@ -202,6 +239,55 @@ export const api = {
     request<ApiResponse<{ user: UserProfile; accessToken: string }>>('/api/v1/auth/login', {
       method: 'POST',
       data: payload,
+    }),
+
+  adminLogin: (payload: LoginPayload) =>
+    request<ApiResponse<{ user: UserProfile; accessToken: string }>>('/api/v1/auth/admin/login', {
+      method: 'POST',
+      data: payload,
+    }),
+
+  inviteAdmin: (payload: { email: string; role?: 'ADMIN' | 'SUPER_ADMIN' }) =>
+    request<ApiResponse<AdminInvitationItem>>('/api/v1/admin/invitations', {
+      method: 'POST',
+      data: payload,
+    }),
+
+  listAdminInvitations: () =>
+    request<ApiResponse<AdminInvitationItem[]>>('/api/v1/admin/invitations', {
+      method: 'GET',
+    }),
+
+  revokeAdminInvitation: (id: string) =>
+    request<ApiResponse<null>>(`/api/v1/admin/invitations/${id}`, {
+      method: 'DELETE',
+    }),
+
+  verifyAdminInvitation: (token: string) =>
+    request<ApiResponse<VerifiedInvitationData>>(`/api/v1/admin/invitations/verify/${token}`, {
+      method: 'GET',
+    }),
+
+  acceptAdminInvitation: (payload: { token: string; name: string; password: string }) =>
+    request<ApiResponse<{ user: UserProfile; accessToken: string }>>('/api/v1/admin/invitations/accept', {
+      method: 'POST',
+      data: payload,
+    }),
+
+  listAdminStaff: () =>
+    request<ApiResponse<AdminStaffItem[]>>('/api/v1/admin/staff', {
+      method: 'GET',
+    }),
+
+  updateAdminStaffStatus: (id: string, status: 'ACTIVE' | 'SUSPENDED') =>
+    request<ApiResponse<AdminStaffItem>>(`/api/v1/admin/staff/${id}/status`, {
+      method: 'PATCH',
+      data: { status },
+    }),
+
+  deleteAdminStaff: (id: string) =>
+    request<ApiResponse<{ message: string }>>(`/api/v1/admin/staff/${id}`, {
+      method: 'DELETE',
     }),
 
   logout: () =>

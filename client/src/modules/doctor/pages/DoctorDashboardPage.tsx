@@ -1,15 +1,18 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { doctorService, DoctorProfile } from '../../../services/doctor.service';
 import { appointmentService, AppointmentDto } from '../../../services/appointment.service';
 import { getUserTimezone, formatZonedDate, formatZonedRange } from '../../../lib/timezone';
 import { UserProfile } from '../../../api/client';
+import { DoctorOnboardingGuide } from '../components/DoctorOnboardingGuide';
+import { DoctorOnboardingModal } from '../components/DoctorOnboardingModal';
+import { availabilityService } from '../../../services/availability.service';
 import {
   BadgeCheck,
   CalendarClock,
   Calendar,
-  DollarSign,
+  CreditCard,
   Clock,
   AlertTriangle,
   Search,
@@ -35,11 +38,21 @@ export const DoctorDashboardPage: React.FC<DoctorDashboardPageProps> = ({ curren
     currentUser?.professional?.name ||
     (currentUser?.email ? `Dr. ${currentUser.email.split('@')[0]}` : 'Dr. Practitioner');
 
-  const verificationStatus = profile?.verificationStatus || 'NOT_SUBMITTED';
-  const isApproved = verificationStatus === 'APPROVED';
-  const isPending = verificationStatus === 'PENDING';
-  const isRejected = verificationStatus === 'REJECTED';
-  const isNotSubmitted = verificationStatus === 'NOT_SUBMITTED';
+  const rawStatus = profile?.verificationStatus;
+  const hasSubmittedCredentials = Boolean(profile?.licenseNumber || profile?.credentialDocumentUrl);
+
+  const isApproved = rawStatus === 'APPROVED';
+  const isRejected = rawStatus === 'REJECTED';
+  const isPending = rawStatus === 'PENDING' && hasSubmittedCredentials;
+  const isNotSubmitted = !isApproved && !isRejected && !isPending;
+
+  const displayVerificationStatus = isNotSubmitted
+    ? 'Incomplete'
+    : isPending
+    ? 'Pending Review'
+    : isApproved
+    ? 'Approved'
+    : 'Rejected';
 
   const doctorTz = getUserTimezone();
 
@@ -50,11 +63,47 @@ export const DoctorDashboardPage: React.FC<DoctorDashboardPageProps> = ({ curren
     enabled: !!currentUser && currentUser.role === 'DOCTOR' && isApproved,
   });
 
+  // Query doctor schedule to evaluate setup completion for onboarding guide
+  const { data: scheduleData } = useQuery({
+    queryKey: ['weeklySchedule'],
+    queryFn: availabilityService.getWeeklySchedule,
+    enabled: !!currentUser && currentUser.role === 'DOCTOR',
+    retry: false,
+  });
+
+  const hasScheduleConfigured = Boolean(scheduleData?.days?.some((d) => d.isActive && d.windows.length > 0));
+
+  // Modal State for Onboarding Wizard
+  const [isOnboardingModalOpen, setIsOnboardingModalOpen] = useState(false);
+
+  // Auto-open modal on first login if profile is not submitted / incomplete
+  useEffect(() => {
+    if (profile && isNotSubmitted) {
+      // Check session storage to prevent annoying the doctor repeatedly within the exact same active browser session if dismissed
+      const hasDismissedThisSession = sessionStorage.getItem('CuraLink_onboarding_dismissed');
+      if (!hasDismissedThisSession) {
+        setIsOnboardingModalOpen(true);
+      }
+    }
+  }, [profile, isNotSubmitted]);
+
+  const handleCloseOnboardingModal = () => {
+    setIsOnboardingModalOpen(false);
+    sessionStorage.setItem('CuraLink_onboarding_dismissed', 'true');
+  };
+
   const upcomingCount = upcomingAppointmentsData?.pagination?.total ?? (upcomingAppointmentsData?.data?.length ?? 0);
   const nextAppointments = upcomingAppointmentsData?.data || [];
 
   return (
     <div className="w-full max-w-7xl mx-auto space-y-6 pb-12">
+      {/* Step-by-Step Onboarding Modal Wizard */}
+      <DoctorOnboardingModal
+        isOpen={isOnboardingModalOpen}
+        onClose={handleCloseOnboardingModal}
+        profile={profile}
+      />
+
       {/* 1. Welcome & Clinical Header */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 border-b border-surface-container-highest/60">
         <div>
@@ -94,18 +143,25 @@ export const DoctorDashboardPage: React.FC<DoctorDashboardPageProps> = ({ curren
         </div>
       </div>
 
+      {/* 1.5 Doctor Setup & Onboarding Progress Guide */}
+      <DoctorOnboardingGuide
+        profile={profile}
+        hasScheduleConfigured={hasScheduleConfigured}
+        onOpenModal={() => setIsOnboardingModalOpen(true)}
+      />
+
       {/* 2. Verification Status Alert Callout */}
       {isNotSubmitted && (
         <div className="p-4 sm:p-5 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3.5">
-            <div className="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-500 flex items-center justify-center shrink-0">
-              <AlertTriangle className="w-5 h-5" />
+            <div className="size-10 rounded-xl bg-amber-500/20 text-amber-500 flex items-center justify-center shrink-0">
+              <AlertTriangle className="size-5" />
             </div>
             <div>
               <h3 className="text-sm font-bold text-on-surface">
                 Action Required: Submit Your Medical Credentials
               </h3>
-              <p className="text-xs text-on-surface-variant mt-0.5 leading-relaxed">
+              <p className="text-xs text-on-surface-variant mt-0.5 leading-relaxed text-pretty">
                 Your medical profile is incomplete. Submit your PMDC license number, specialty, and clinical bio so our administration can verify and activate your profile in the public patient directory.
               </p>
             </div>
@@ -122,14 +178,14 @@ export const DoctorDashboardPage: React.FC<DoctorDashboardPageProps> = ({ curren
       {isPending && (
         <div className="p-4 sm:p-5 rounded-2xl bg-sky-500/10 border border-sky-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3.5">
-            <div className="w-10 h-10 rounded-xl bg-sky-500/20 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
-              <Clock className="w-5 h-5" />
+            <div className="size-10 rounded-xl bg-sky-500/20 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+              <Clock className="size-5" />
             </div>
             <div>
               <h3 className="text-sm font-bold text-on-surface">
                 Medical Credentials Under Review
               </h3>
-              <p className="text-xs text-on-surface-variant mt-0.5 leading-relaxed">
+              <p className="text-xs text-on-surface-variant mt-0.5 leading-relaxed text-pretty">
                 Your PMDC credentials have been securely submitted and are currently awaiting administrative review. Once approved, your profile will immediately become bookable by patients.
               </p>
             </div>
@@ -146,14 +202,14 @@ export const DoctorDashboardPage: React.FC<DoctorDashboardPageProps> = ({ curren
       {isRejected && (
         <div className="p-4 sm:p-5 rounded-2xl bg-rose-500/10 border border-rose-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3.5">
-            <div className="w-10 h-10 rounded-xl bg-rose-500/20 text-rose-600 dark:text-rose-500 flex items-center justify-center shrink-0">
-              <AlertTriangle className="w-5 h-5" />
+            <div className="size-10 rounded-xl bg-rose-500/20 text-rose-600 dark:text-rose-500 flex items-center justify-center shrink-0">
+              <AlertTriangle className="size-5" />
             </div>
             <div>
               <h3 className="text-sm font-bold text-rose-600 dark:text-rose-400">
                 Verification Re-Submission Required
               </h3>
-              <p className="text-xs text-on-surface-variant mt-0.5 leading-relaxed">
+              <p className="text-xs text-on-surface-variant mt-0.5 leading-relaxed text-pretty">
                 {profile?.rejectionReason
                   ? `Administrative note: "${profile.rejectionReason}". Please update your credentials.`
                   : 'Your credentials could not be verified by the clinical review board. Please update your license details.'}
@@ -172,8 +228,8 @@ export const DoctorDashboardPage: React.FC<DoctorDashboardPageProps> = ({ curren
       {isApproved && (
         <div className="p-4 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-primary/20 text-primary flex items-center justify-center shrink-0">
-              <BadgeCheck className="w-5 h-5" />
+            <div className="size-9 rounded-xl bg-primary/20 text-primary flex items-center justify-center shrink-0">
+              <BadgeCheck className="size-5" />
             </div>
             <div>
               <span className="text-xs font-bold text-primary flex items-center gap-1.5">
@@ -199,14 +255,14 @@ export const DoctorDashboardPage: React.FC<DoctorDashboardPageProps> = ({ curren
         <div className="p-4 rounded-2xl bg-surface-container border border-surface-container-highest flex flex-col justify-between">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-semibold text-on-surface-variant">Credential Status</span>
-            <ShieldCheck className="w-4 h-4 text-primary" />
+            <ShieldCheck className="size-4 text-primary" />
           </div>
           <div className="mt-1">
             <span className="text-lg font-bold font-headline text-on-surface capitalize">
-              {verificationStatus === 'NOT_SUBMITTED' ? 'Incomplete' : verificationStatus.toLowerCase()}
+              {displayVerificationStatus}
             </span>
             <p className="text-[11px] text-outline mt-0.5">
-              {isApproved ? 'Active in public directory' : 'Under administrative review'}
+              {isApproved ? 'Active in public directory' : isPending ? 'Under administrative review' : 'Action required'}
             </p>
           </div>
         </div>
@@ -215,11 +271,11 @@ export const DoctorDashboardPage: React.FC<DoctorDashboardPageProps> = ({ curren
         <div className="p-4 rounded-2xl bg-surface-container border border-surface-container-highest flex flex-col justify-between">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-semibold text-on-surface-variant">Consultation Fee</span>
-            <DollarSign className="w-4 h-4 text-secondary" />
+            <CreditCard className="size-4 text-secondary" />
           </div>
           <div className="mt-1">
-            <span className="text-lg font-bold font-headline text-on-surface">
-              {profile?.consultationFee ? `$${profile.consultationFee}` : '$45 (Default)'}
+            <span className="text-lg font-bold font-headline text-on-surface tabular-nums">
+              {profile?.consultationFee ? `Rs. ${Number(profile.consultationFee).toLocaleString('en-PK')}` : 'Rs. 2,500 (Default)'}
             </span>
             <p className="text-[11px] text-outline mt-0.5">Per consultation session</p>
           </div>
@@ -229,7 +285,7 @@ export const DoctorDashboardPage: React.FC<DoctorDashboardPageProps> = ({ curren
         <div className="p-4 rounded-2xl bg-surface-container border border-surface-container-highest flex flex-col justify-between">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-semibold text-on-surface-variant">Weekly Schedule</span>
-            <CalendarClock className="w-4 h-4 text-primary" />
+            <CalendarClock className="size-4 text-primary" />
           </div>
           <div className="mt-1">
             <span className="text-lg font-bold font-headline text-on-surface">Standard Hours</span>
@@ -240,15 +296,15 @@ export const DoctorDashboardPage: React.FC<DoctorDashboardPageProps> = ({ curren
         {/* Metric 4: Patient Consultations */}
         <div className="p-4 rounded-2xl bg-surface border border-surface-container-highest flex flex-col justify-between shadow-xs">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold text-on-surface-variant">Active Queue</span>
-            <Calendar className="w-4 h-4 text-primary" />
+            <span className="text-xs font-semibold text-on-surface-variant">Upcoming Visits</span>
+            <Calendar className="size-4 text-primary" />
           </div>
           <div className="mt-1">
             <span className="text-lg font-bold font-headline text-on-surface">
               {upcomingCount} Consultation{upcomingCount === 1 ? '' : 's'}
             </span>
             <p className="text-[11px] text-outline mt-0.5">
-              {upcomingCount > 0 ? 'Upcoming in patient queue' : 'No pending consultations'}
+              {upcomingCount > 0 ? 'Upcoming scheduled visits' : 'No pending consultations'}
             </p>
           </div>
         </div>
@@ -261,7 +317,7 @@ export const DoctorDashboardPage: React.FC<DoctorDashboardPageProps> = ({ curren
             <div>
               <h2 className="text-base font-bold text-on-surface flex items-center gap-2">
                 <Calendar className="w-4 h-4 text-primary" />
-                <span>Upcoming Consultations Queue</span>
+                <span>Upcoming Patient Consultations</span>
               </h2>
               <p className="text-xs text-on-surface-variant">Patients scheduled for remote clinical consultation</p>
             </div>
@@ -269,7 +325,7 @@ export const DoctorDashboardPage: React.FC<DoctorDashboardPageProps> = ({ curren
               to="/doctor/appointments"
               className="text-xs font-semibold text-primary hover:underline flex items-center gap-1"
             >
-              <span>Manage Full Queue ({upcomingCount})</span>
+              <span>View All Consultations ({upcomingCount})</span>
               <ChevronRight className="w-3.5 h-3.5" />
             </Link>
           </div>
@@ -315,7 +371,7 @@ export const DoctorDashboardPage: React.FC<DoctorDashboardPageProps> = ({ curren
           ) : (
             <div className="p-6 rounded-xl bg-surface-container-low border border-surface-container-highest/60 text-center flex flex-col items-center justify-center gap-2">
               <Calendar className="w-8 h-8 text-outline mx-auto" />
-              <p className="text-xs text-on-surface-variant">Your immediate consultation queue is clear.</p>
+              <p className="text-xs text-on-surface-variant">You have no upcoming consultations scheduled right now.</p>
               <Link to="/doctor/schedule" className="text-xs font-bold text-primary hover:underline">
                 View &amp; Adjust Available Weekly Shifts →
               </Link>

@@ -68,7 +68,7 @@ export const PatientAppointmentsPage: React.FC = () => {
             My Consultations
           </h1>
           <p className="text-xs text-on-surface-variant mt-1">
-            Track your upcoming and historical appointments, hold countdowns, and cancellation policies.
+            View and manage your upcoming consultations, appointment status, and visit details.
           </p>
         </div>
 
@@ -167,7 +167,7 @@ export const PatientAppointmentsPage: React.FC = () => {
           </h3>
           <p className="text-xs text-on-surface-variant max-w-sm mx-auto">
             {activeTab === 'upcoming'
-              ? 'You do not have any scheduled consultations at the moment. Browse verified doctors across medical specialties to book a slot.'
+              ? 'You do not have any scheduled consultations at the moment. Browse verified doctors across medical specialties to schedule a visit.'
               : 'Completed, expired, and cancelled appointments will appear here.'}
           </p>
           {activeTab === 'upcoming' && (

@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
@@ -7,14 +7,19 @@ import {
 } from '../../../schemas/doctor.schema';
 import { Specialty } from '../../../services/specialty.service';
 import { DoctorProfile } from '../../../services/doctor.service';
+import { documentService } from '../../../services/document.service';
 import {
   CheckCircle,
   AlertCircle,
-  Link as LinkIcon,
   Save,
-  DollarSign,
+  CreditCard,
   Briefcase,
   FileBadge,
+  UploadCloud,
+  FileText,
+  Loader2,
+  Trash2,
+  ExternalLink,
 } from 'lucide-react';
 import { Button, Input } from '../../../components/ui';
 
@@ -37,6 +42,8 @@ export const DoctorCredentialsForm: React.FC<DoctorCredentialsFormProps> = ({
     register,
     handleSubmit,
     reset,
+    setValue,
+    watch,
     formState: { errors },
   } = useForm<DoctorCredentialsFormData>({
     resolver: zodResolver(doctorCredentialsSchema),
@@ -46,11 +53,64 @@ export const DoctorCredentialsForm: React.FC<DoctorCredentialsFormProps> = ({
       medicalBoard: '',
       specialtyId: '',
       yearsOfExperience: 5,
-      consultationFee: 45,
+      consultationFee: 2500,
       bio: '',
       credentialDocumentUrl: '',
     },
   });
+
+  const credentialDocumentUrl = watch('credentialDocumentUrl');
+  const [isUploadingPdf, setIsUploadingPdf] = useState(false);
+  const [pdfUploadError, setPdfUploadError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handlePdfUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+
+    if (file.type !== 'application/pdf') {
+      setPdfUploadError('Only official PDF documents are accepted for PMDC / Board licensure.');
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setPdfUploadError('File size exceeds the 5MB limit for credential documents.');
+      return;
+    }
+
+    try {
+      setPdfUploadError(null);
+      setIsUploadingPdf(true);
+      const doc = await documentService.uploadDocument(file, 'DOCTOR_CREDENTIAL', {
+        title: 'PMDC Licensure PDF',
+      });
+      setValue('credentialDocumentUrl', doc.s3Key, { shouldDirty: true, shouldValidate: true });
+    } catch (err: any) {
+      setPdfUploadError(err.response?.data?.error || err.message || 'Failed to upload PDF license');
+    } finally {
+      setIsUploadingPdf(false);
+    }
+  };
+
+  const handlePreviewPdf = async () => {
+    if (!credentialDocumentUrl) return;
+    if (credentialDocumentUrl.startsWith('http://') || credentialDocumentUrl.startsWith('https://')) {
+      window.open(credentialDocumentUrl, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    try {
+      if (initialData?.id) {
+        const { downloadUrl } = await documentService.getDoctorCredentialUrl(initialData.id);
+        window.open(downloadUrl, '_blank', 'noopener,noreferrer');
+      }
+    } catch (err: any) {
+      alert(err.response?.data?.error || 'Unable to open PDF preview');
+    }
+  };
 
   useEffect(() => {
     if (initialData) {
@@ -60,7 +120,7 @@ export const DoctorCredentialsForm: React.FC<DoctorCredentialsFormProps> = ({
         medicalBoard: initialData.medicalBoard || '',
         specialtyId: initialData.specialtyId || '',
         yearsOfExperience: initialData.yearsOfExperience ?? 5,
-        consultationFee: initialData.consultationFee ? Number(initialData.consultationFee) : 45,
+        consultationFee: initialData.consultationFee ? Number(initialData.consultationFee) : 2500,
         bio: initialData.bio || '',
         credentialDocumentUrl: initialData.credentialDocumentUrl || '',
       });
@@ -256,31 +316,95 @@ export const DoctorCredentialsForm: React.FC<DoctorCredentialsFormProps> = ({
               )}
             </div>
 
-            {/* Verification Document URL */}
+            {/* Licensure PDF Dropzone */}
             <div className="flex flex-col gap-2 sm:col-span-2">
-              <label htmlFor="credentialUrlInput" className="text-xs font-semibold text-on-surface flex items-center gap-1.5">
-                <FileBadge className="w-3.5 h-3.5 text-secondary" />
-                Official Licensure Document Link (PDF / Scan)
+              <label className="text-xs font-semibold text-on-surface flex items-center justify-between">
+                <span className="flex items-center gap-1.5">
+                  <FileBadge className="w-3.5 h-3.5 text-secondary" />
+                  Official Licensure Document (PDF)
+                </span>
+                <span className="text-[10px] text-outline font-medium">Encrypted & Private</span>
               </label>
-              <div className="relative">
-                <LinkIcon className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-outline pointer-events-none" />
-                <Input
-                  id="credentialUrlInput"
-                  type="url"
-                  placeholder="https://cloud-storage.proroute.health/certificates/license.pdf"
-                  error={!!errors.credentialDocumentUrl}
-                  className="pl-10 font-mono"
-                  {...register('credentialDocumentUrl')}
-                />
-              </div>
-              {errors.credentialDocumentUrl ? (
+
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="application/pdf"
+                className="hidden"
+                onChange={handlePdfUpload}
+                disabled={isUploadingPdf}
+              />
+
+              {credentialDocumentUrl ? (
+                <div className="flex items-center justify-between p-3.5 rounded-xl bg-surface-container-low border border-primary/30">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 rounded-lg bg-red-500/10 text-red-500">
+                      <FileText className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <span className="text-xs font-semibold text-on-surface block">
+                        Official Licensure Document Attached
+                      </span>
+                      <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium block">
+                        ✓ Verified PDF document ready for review
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handlePreviewPdf}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary text-xs font-semibold transition-colors"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      View
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setValue('credentialDocumentUrl', '', { shouldDirty: true })}
+                      title="Remove or Replace PDF"
+                      className="p-1.5 text-outline hover:text-error hover:bg-error/10 rounded-lg transition-colors"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div
+                  onClick={() => !isUploadingPdf && fileInputRef.current?.click()}
+                  className={`border border-dashed rounded-xl p-5 text-center cursor-pointer transition-all ${
+                    isUploadingPdf
+                      ? 'bg-surface-container-low opacity-60 cursor-not-allowed border-outline'
+                      : 'border-primary/40 bg-primary/5 hover:bg-primary/10 hover:border-primary'
+                  }`}
+                >
+                  {isUploadingPdf ? (
+                    <div className="flex flex-col items-center gap-2 text-primary">
+                      <Loader2 className="w-6 h-6 animate-spin" />
+                      <span className="text-xs font-semibold">Uploading license to secure cloud storage...</span>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col items-center gap-1.5">
+                      <UploadCloud className="w-7 h-7 text-primary mb-1" />
+                      <span className="text-xs font-semibold text-on-surface">
+                        Click or drag to upload PMDC / Medical Board License PDF
+                      </span>
+                      <span className="text-[11px] text-outline">
+                        Only official PDF documents accepted (max 5MB)
+                      </span>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {pdfUploadError ? (
                 <span className="text-[11px] text-error flex items-center gap-1">
                   <AlertCircle className="w-3.5 h-3.5 text-error shrink-0" />
-                  {errors.credentialDocumentUrl.message}
+                  {pdfUploadError}
                 </span>
               ) : (
                 <span className="text-[11px] text-outline">
-                  Provide a secure link to your PMDC certificate or official registration scan.
+                  Your registration document is stored in an encrypted vault and reviewed only by authorized verification staff.
                 </span>
               )}
             </div>
@@ -291,7 +415,7 @@ export const DoctorCredentialsForm: React.FC<DoctorCredentialsFormProps> = ({
         <div className="bg-surface-container border border-surface-container-highest rounded-2xl p-6 sm:p-7 shadow-sm space-y-5">
           <div className="flex items-center gap-2.5 pb-3 border-b border-surface-container-highest/60">
             <div className="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center">
-              <DollarSign className="w-4 h-4" />
+              <CreditCard className="w-4 h-4" />
             </div>
             <div>
               <h3 className="text-sm font-bold text-on-surface">3. Consultation Rates & Philosophy</h3>
@@ -303,20 +427,20 @@ export const DoctorCredentialsForm: React.FC<DoctorCredentialsFormProps> = ({
             {/* Consultation Fee */}
             <div className="flex flex-col gap-2">
               <label htmlFor="feeInput" className="text-xs font-semibold text-on-surface flex items-center gap-1.5">
-                <DollarSign className="w-3.5 h-3.5 text-primary" />
-                Telehealth Consultation Fee ($ USD) <span className="text-primary">*</span>
+                <CreditCard className="w-3.5 h-3.5 text-primary" />
+                Telehealth Consultation Fee (PKR) <span className="text-primary">*</span>
               </label>
               <div className="relative max-w-xs">
-                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-mono text-primary font-bold text-sm pointer-events-none">
-                  $
+                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-mono text-primary font-bold text-xs pointer-events-none">
+                  Rs.
                 </span>
                 <Input
                   id="feeInput"
                   type="number"
                   min="0"
-                  step="1"
+                  step="50"
                   error={!!errors.consultationFee}
-                  className="pl-8 font-mono"
+                  className="pl-11 font-mono"
                   {...register('consultationFee')}
                 />
               </div>
@@ -327,7 +451,7 @@ export const DoctorCredentialsForm: React.FC<DoctorCredentialsFormProps> = ({
                 </span>
               ) : (
                 <span className="text-[11px] text-outline">
-                  Standard 30-minute telehealth consultation rate charged to patients.
+                  Standard 30-minute telehealth consultation rate in PKR charged to patients.
                 </span>
               )}
             </div>
@@ -359,14 +483,21 @@ export const DoctorCredentialsForm: React.FC<DoctorCredentialsFormProps> = ({
         </div>
 
         {/* Submit Button */}
-        <div className="flex items-center justify-end pt-2">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2">
+          <p className="text-[11px] text-outline text-center sm:text-left">
+            Updates to bio, fee, experience, and photo remain active. Only changes to License #, Board, Specialty, or PDF require re-verification.
+          </p>
           <Button
             type="submit"
             disabled={isPending}
-            className="gap-2 px-7 py-3 font-semibold text-xs shadow-md shadow-primary/20 rounded-xl"
+            className="gap-2 px-7 py-3 font-semibold text-xs shadow-md shadow-primary/20 rounded-xl shrink-0"
           >
             <Save className="w-4 h-4" />
-            {isPending ? 'Submitting Credentials...' : 'Save & Submit For Verification'}
+            {isPending
+              ? 'Saving...'
+              : initialData?.verificationStatus === 'APPROVED'
+              ? 'Save Profile Changes'
+              : 'Save & Submit For Verification'}
           </Button>
         </div>
       </form>

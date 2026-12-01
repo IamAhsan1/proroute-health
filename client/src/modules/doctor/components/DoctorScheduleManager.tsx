@@ -192,10 +192,10 @@ export const DoctorScheduleManager: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-surface-container-highest">
         <div>
           <h1 className="text-xl md:text-2xl font-bold tracking-tight text-on-surface flex items-center gap-2">
-            <Calendar className="w-6 h-6 text-primary" /> Consultation Schedule Builder
+            <Calendar className="w-6 h-6 text-primary" /> Clinical Schedule & Working Hours
           </h1>
           <p className="text-xs text-on-surface-variant mt-1">
-            Configure weekly recurring consultation hours, split shifts, consultation durations, and blackout leaves.
+            Configure weekly consultation hours, split shifts, consultation duration, and scheduled leaves.
           </p>
         </div>
 

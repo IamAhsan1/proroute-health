@@ -6,6 +6,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, UserProfile } from '../../../api/client';
 import { AccountSecurityCard } from '../../../components/AccountSecurityCard';
 import { Button, Input } from '../../../components/ui';
+import { AvatarUpload } from '../../../components/ui/AvatarUpload';
 import {
   UserRound,
   HeartPulse,
@@ -185,6 +186,24 @@ export const PatientProfilePage: React.FC<PatientProfilePageProps> = ({ currentU
             <h2 className="font-headline font-bold text-base text-on-surface">
               Personal &amp; Contact Information
             </h2>
+          </div>
+
+          <div className="flex items-center gap-6 pb-2">
+            <AvatarUpload
+              userId={currentUser.id}
+              name={currentUser.patient?.name || currentUser.name || 'Patient'}
+              currentAvatarUrl={currentUser.avatarUrl}
+              onAvatarUpdated={() => {
+                queryClient.invalidateQueries({ queryKey: ['currentUser'] });
+                queryClient.invalidateQueries({ queryKey: ['userProfile'] });
+              }}
+            />
+            <div>
+              <h3 className="text-sm font-bold text-on-surface">Profile Picture</h3>
+              <p className="text-xs text-on-surface-variant">
+                Upload a clear photo for your medical consultations (JPEG, PNG, WebP up to 2MB).
+              </p>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

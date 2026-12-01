@@ -76,7 +76,7 @@ export const CancelAppointmentModal: React.FC<CancelAppointmentModalProps> = ({
           <button
             onClick={onClose}
             aria-label="Close modal"
-            className="p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors"
+            className="p-1.5 rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest active:scale-95 transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/40"
           >
             <X className="w-5 h-5" />
           </button>
@@ -127,7 +127,7 @@ export const CancelAppointmentModal: React.FC<CancelAppointmentModalProps> = ({
               <span>
                 {isConfirmed
                   ? 'Confirmed appointments require at least 2 hours advance notice before start time.'
-                  : 'Pending reservation hold can be released immediately.'}
+                  : 'Unconfirmed reservations can be cancelled at any time.'}
               </span>
             </div>
           )}

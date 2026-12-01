@@ -128,8 +128,23 @@ export const VerificationStatusCard: React.FC<VerificationStatusCardProps> = ({
         <div className="bg-surface-container border-l-4 border-secondary rounded-r-xl p-4 flex items-start gap-3">
           <Info className="w-5 h-5 text-secondary shrink-0 mt-0.5" />
           <p className="text-xs text-on-surface-variant leading-relaxed">
-            <strong className="text-on-surface">Licensure Integrity Policy:</strong> Any updates to your Medical License Number, Licensing Board, or Clinical Specialty will place your profile into <span className="text-amber-700 dark:text-amber-400 font-semibold">PENDING</span> review until verified by administrators.
+            <strong className="text-on-surface">Licensure Integrity Policy:</strong> Only updates to critical credentials (Medical License Number, Licensing Board, Specialty, or License PDF) will submit your profile for re-verification. Routine updates to your photo, bio, experience, and consultation fees remain live without disruption.
           </p>
+        </div>
+      )}
+
+      {/* Status Notice for Pending Doctors */}
+      {status === 'PENDING' && (
+        <div className="bg-surface-container border-l-4 border-amber-500 rounded-r-xl p-4 flex items-start gap-3">
+          <Info className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
+          <div className="text-xs text-on-surface-variant leading-relaxed">
+            <p className="font-semibold text-on-surface">
+              Account Awaiting Administrative Verification
+            </p>
+            <p className="mt-0.5">
+              Your medical credentials are currently in the verification queue for administrator approval. Once verified, your practice will appear in public patient searches. Updating non-licensure details (photo, bio, consultation fee) does not delay your review.
+            </p>
+          </div>
         </div>
       )}
     </div>

@@ -4,7 +4,7 @@ import {
   Calendar,
   Clock,
   User,
-  DollarSign,
+  CreditCard,
   AlertCircle,
   CheckCircle2,
   XCircle,
@@ -247,7 +247,7 @@ export const AppointmentCard: React.FC<AppointmentCardProps> = ({
 
         <div className="col-span-1 sm:col-span-2 flex items-center justify-between border-t border-surface-container-highest/40 pt-1.5">
           <span className="text-on-surface-variant flex items-center gap-1 font-medium">
-            <DollarSign className="w-3.5 h-3.5 text-primary" />
+            <CreditCard className="w-3.5 h-3.5 text-primary" />
             <span>Consultation Fee</span>
           </span>
           <span className="font-bold text-primary">
@@ -341,7 +341,7 @@ export const AppointmentCard: React.FC<AppointmentCardProps> = ({
                 to={`/doctors/${appointment.professionalId}`}
                 className="py-1.5 px-3 bg-primary/10 text-primary hover:bg-primary/20 rounded-xl text-xs font-semibold transition-colors"
               >
-                Book New Slot
+                Book Another Visit
               </Link>
             )}
           </>

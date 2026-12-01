@@ -81,10 +81,10 @@ export const DoctorAppointmentsPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-surface-container-highest/60 pb-5">
         <div>
           <h1 className="text-2xl font-black text-on-surface tracking-tight">
-            Consultation Queue
+            Patient Consultations
           </h1>
           <p className="text-xs text-on-surface-variant mt-1">
-            Manage your daily patient queue, start/complete consultations, and record attendance.
+            Manage your daily patient appointments, start consultations, and track visit history.
           </p>
         </div>
 
@@ -142,14 +142,14 @@ export const DoctorAppointmentsPage: React.FC = () => {
             className="flex items-center gap-2 py-2 px-4 text-xs font-semibold data-[state=active]:bg-surface data-[state=active]:text-primary data-[state=active]:shadow-sm rounded-lg transition-all"
           >
             <Calendar className="w-3.5 h-3.5" />
-            <span>Active & Upcoming Queue</span>
+            <span>Upcoming Consultations</span>
           </TabsTrigger>
           <TabsTrigger
             value="past"
             className="flex items-center gap-2 py-2 px-4 text-xs font-semibold data-[state=active]:bg-surface data-[state=active]:text-primary data-[state=active]:shadow-sm rounded-lg transition-all"
           >
             <Clock className="w-3.5 h-3.5" />
-            <span>Completed & History</span>
+            <span>Past Consultations</span>
           </TabsTrigger>
         </TabsList>
       </Tabs>
@@ -189,13 +189,13 @@ export const DoctorAppointmentsPage: React.FC = () => {
           </div>
           <h3 className="text-sm font-bold text-on-surface">
             {activeTab === 'upcoming'
-              ? 'No Consultations in Queue'
+              ? 'No Upcoming Consultations'
               : 'No Consultation History Found'}
           </h3>
           <p className="text-xs text-on-surface-variant max-w-sm mx-auto">
             {activeTab === 'upcoming'
-              ? 'There are currently no active patient bookings for your practice. Ensure your availability schedules and overrides are configured.'
-              : 'Past consultations and cancellations will appear here for clinical audit.'}
+              ? 'There are currently no active patient appointments scheduled. Update your weekly availability to open more consultation slots.'
+              : 'Past consultations and appointment history will be recorded here.'}
           </p>
         </div>
       )}

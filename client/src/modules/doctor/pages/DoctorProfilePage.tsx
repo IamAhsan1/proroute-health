@@ -7,6 +7,7 @@ import { UserProfile } from '../../../api/client';
 import { VerificationStatusCard } from '../components/VerificationStatusCard';
 import { DoctorCredentialsForm } from '../components/DoctorCredentialsForm';
 import { AccountSecurityCard } from '../../../components/AccountSecurityCard';
+import { AvatarUpload } from '../../../components/ui/AvatarUpload';
 import { Lock, ShieldAlert } from 'lucide-react';
 
 interface DoctorProfilePageProps {
@@ -97,6 +98,33 @@ export const DoctorProfilePage: React.FC<DoctorProfilePageProps> = ({ currentUse
           isEmailVerified={isEmailVerified}
           userEmail={currentUser.email}
         />
+
+        <div className="bg-surface-container border border-surface-container-highest rounded-2xl p-6 shadow-sm flex flex-col sm:flex-row items-center gap-6">
+          <AvatarUpload
+            userId={currentUser.id}
+            name={profile?.name || currentUser.name || 'Doctor'}
+            currentAvatarUrl={currentUser.avatarUrl}
+            onAvatarUpdated={() => {
+              queryClient.invalidateQueries({ queryKey: ['currentUser'] });
+              queryClient.invalidateQueries({ queryKey: ['myDoctorProfile'] });
+              queryClient.invalidateQueries({ queryKey: ['pendingDoctors'] });
+            }}
+          />
+          <div className="text-center sm:text-left flex-1">
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <h3 className="text-base font-bold text-on-surface">Doctor Professional Avatar</h3>
+              <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-secondary/10 text-secondary border border-secondary/20">
+                Instant Save • Does Not Affect Licensure Status
+              </span>
+            </div>
+            <p className="text-xs text-on-surface-variant mt-1">
+              This photo is displayed on the public specialist directory and in your patient consultations.
+            </p>
+            <span className="text-[11px] text-outline mt-1 inline-block">
+              JPEG, PNG, WebP up to 2MB • Changes save immediately and persist across your workspace.
+            </span>
+          </div>
+        </div>
 
         <DoctorCredentialsForm
           initialData={profile}

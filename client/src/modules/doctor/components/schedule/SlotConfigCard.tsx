@@ -35,10 +35,10 @@ export const SlotConfigCard: React.FC<SlotConfigCardProps> = ({
       <CardHeader className="pb-3">
         <div className="flex items-center gap-2">
           <Clock className="w-4 h-4 text-primary" />
-          <CardTitle className="text-sm font-bold text-on-surface">Consultation Parameters</CardTitle>
+          <CardTitle className="text-sm font-bold text-on-surface">Consultation Settings</CardTitle>
         </div>
         <CardDescription className="text-xs text-on-surface-variant">
-          Control consultation length and buffer gaps between patients.
+          Control consultation duration and buffer gaps between patients.
         </CardDescription>
       </CardHeader>
 
@@ -46,7 +46,7 @@ export const SlotConfigCard: React.FC<SlotConfigCardProps> = ({
         {/* Consultation Duration */}
         <div>
           <label className="text-xs font-semibold text-on-surface block mb-2">
-            Slot Duration
+            Consultation Duration
           </label>
           <div className="grid grid-cols-4 gap-1.5">
             {DURATION_OPTIONS.map((dur) => (
