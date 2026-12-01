@@ -15,39 +15,45 @@ import { authService, AuthService } from './auth.service.js';
 import { AuthTokens, AuthenticatedRequest } from './auth.types.js';
 import { asyncHandler, ApiResponse, UnauthorizedError, ForbiddenError } from '../../utils/index.js';
 
-const isProd = config.NODE_ENV === 'production';
+const getBaseCookieOptions = () => {
+  const sameSite = config.COOKIE_SAME_SITE;
+  // Browsers strictly require Secure=true whenever SameSite=None (cross-domain cloud deploys)
+  const secure = config.NODE_ENV === 'production' || sameSite === 'none';
+  return {
+    httpOnly: true,
+    secure,
+    sameSite,
+    ...(config.COOKIE_DOMAIN ? { domain: config.COOKIE_DOMAIN } : {}),
+  };
+};
 
 export const setAuthCookies = (res: Response, tokens: AuthTokens): void => {
+  const baseOptions = getBaseCookieOptions();
+
   // Access Token Cookie (15 mins, scoped to root domain path)
   res.cookie('access_token', tokens.accessToken, {
-    httpOnly: true,
-    secure: isProd,
-    sameSite: 'strict',
+    ...baseOptions,
     path: '/',
     maxAge: 15 * 60 * 1000, // 15 minutes
   });
 
   // Refresh Token Cookie (7 days, scoped to /api/v1/auth)
   res.cookie('refresh_token', tokens.refreshToken, {
-    httpOnly: true,
-    secure: isProd,
-    sameSite: 'strict',
+    ...baseOptions,
     path: '/api/v1/auth',
     maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
   });
 };
 
 export const clearAuthCookies = (res: Response): void => {
+  const baseOptions = getBaseCookieOptions();
+
   res.clearCookie('access_token', {
-    httpOnly: true,
-    secure: isProd,
-    sameSite: 'strict',
+    ...baseOptions,
     path: '/',
   });
   res.clearCookie('refresh_token', {
-    httpOnly: true,
-    secure: isProd,
-    sameSite: 'strict',
+    ...baseOptions,
     path: '/api/v1/auth',
   });
 };

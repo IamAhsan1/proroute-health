@@ -5,8 +5,12 @@ interface CustomAxiosRequestConfig extends InternalAxiosRequestConfig {
   _retry?: boolean;
 }
 
+// In local dev, VITE_API_URL is empty so Vite proxies /api/* to localhost:5000.
+// In production (Vercel), set VITE_API_URL=https://<your-backend-domain> (no trailing slash).
+export const API_BASE_URL = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
+
 export const axiosInstance = axios.create({
-  baseURL: '',
+  baseURL: API_BASE_URL,
   withCredentials: true, // Sends and receives HttpOnly cookies (access_token, refresh_token)
   headers: {
     'Content-Type': 'application/json',
