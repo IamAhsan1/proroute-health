@@ -172,7 +172,7 @@ describe('EmailService', () => {
     expect(sendMailSpy).toHaveBeenCalledWith(
       expect.objectContaining({
         to: 'patient@example.com',
-        subject: 'Verify your ProRoute Health account',
+        subject: 'Verify your CuraLink Health account',
         html: expect.stringContaining('/verify-email?token=raw-verify-token-123'),
       })
     );

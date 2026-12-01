@@ -10,7 +10,10 @@ const router = Router();
 router.use(authenticate, requireRole(Role.ADMIN, Role.SUPER_ADMIN));
 
 router.get('/pending', professionalController.getPending);
+router.get('/', professionalController.getAllDoctors);
 router.patch('/:id/approve', professionalController.approveDoctor);
 router.patch('/:id/reject', professionalController.rejectDoctor);
+router.patch('/:id/suspend', professionalController.suspendDoctor);
+router.patch('/:id/reactivate', professionalController.reactivateDoctor);
 
 export default router;

@@ -13,7 +13,8 @@ export interface CreateUserData {
   verificationExpires?: Date;
 }
 
-export type UserWithProfile = User & {
+export type UserWithProfile = Omit<User, 'avatarUrl'> & {
+  avatarUrl?: string | null;
   patient: Patient | null;
   professional: Professional | null;
 };
@@ -298,6 +299,7 @@ export class AuthRepository {
     googleId: string;
     role: Role;
     name: string;
+    avatarUrl?: string;
   }): Promise<UserWithProfile> {
     return prisma.$transaction(async (tx) => {
       const user = await tx.user.create({
@@ -306,6 +308,7 @@ export class AuthRepository {
           googleId: data.googleId,
           role: data.role,
           isEmailVerified: true,
+          avatarUrl: data.avatarUrl,
         },
       });
 
@@ -333,6 +336,13 @@ export class AuthRepository {
           professional: true,
         },
       });
+    });
+  }
+
+  public async updateUserAvatar(userId: string, avatarUrl: string): Promise<User> {
+    return prisma.user.update({
+      where: { id: userId },
+      data: { avatarUrl },
     });
   }
 }

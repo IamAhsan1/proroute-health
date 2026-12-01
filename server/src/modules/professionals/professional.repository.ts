@@ -1,4 +1,4 @@
-import { Professional, VerificationStatus } from '@prisma/client';
+import { Professional, VerificationStatus, UserStatus } from '@prisma/client';
 import { prisma } from '../../lib/prisma.js';
 import { UpdateProfessionalProfileInput } from './professional.types.js';
 
@@ -6,6 +6,9 @@ export type ProfessionalWithDetails = Professional & {
   user: {
     id: string;
     email: string;
+    status?: UserStatus;
+    avatarUrl?: string | null;
+    isEmailVerified?: boolean;
     patient: { name: string; phone: string | null } | null;
   };
   specialty: {
@@ -24,6 +27,9 @@ export class ProfessionalRepository {
           select: {
             id: true,
             email: true,
+            avatarUrl: true,
+            status: true,
+            isEmailVerified: true,
             patient: {
               select: {
                 name: true,
@@ -51,6 +57,9 @@ export class ProfessionalRepository {
           select: {
             id: true,
             email: true,
+            avatarUrl: true,
+            status: true,
+            isEmailVerified: true,
             patient: {
               select: {
                 name: true,
@@ -105,6 +114,9 @@ export class ProfessionalRepository {
           select: {
             id: true,
             email: true,
+            avatarUrl: true,
+            status: true,
+            isEmailVerified: true,
             patient: {
               select: {
                 name: true,
@@ -137,6 +149,8 @@ export class ProfessionalRepository {
             select: {
               id: true,
               email: true,
+              avatarUrl: true,
+              status: true,
               isEmailVerified: true,
               patient: {
                 select: {
@@ -180,6 +194,9 @@ export class ProfessionalRepository {
           select: {
             id: true,
             email: true,
+            avatarUrl: true,
+            status: true,
+            isEmailVerified: true,
             patient: {
               select: {
                 name: true,
@@ -199,6 +216,13 @@ export class ProfessionalRepository {
     });
   }
 
+  public async updateUserStatus(userId: string, status: UserStatus): Promise<void> {
+    await prisma.user.update({
+      where: { id: userId },
+      data: { status },
+    });
+  }
+
   public async findApprovedDoctors(params: {
     specialtySlug?: string;
     search?: string;
@@ -213,6 +237,9 @@ export class ProfessionalRepository {
 
     const where: any = {
       verificationStatus: VerificationStatus.APPROVED,
+      user: {
+        status: UserStatus.ACTIVE,
+      },
     };
 
     if (params.specialtySlug) {
@@ -252,6 +279,74 @@ export class ProfessionalRepository {
             select: {
               id: true,
               email: true,
+              avatarUrl: true,
+              status: true,
+              isEmailVerified: true,
+              patient: {
+                select: {
+                  name: true,
+                  phone: true,
+                },
+              },
+            },
+          },
+          specialty: {
+            select: {
+              id: true,
+              name: true,
+              slug: true,
+            },
+          },
+        },
+      }),
+      prisma.professional.count({ where }),
+    ]);
+
+    return { items, total };
+  }
+
+  public async findAllDoctorsForAdmin(params: {
+    status?: string;
+    search?: string;
+    page?: number;
+    limit?: number;
+  }): Promise<{ items: ProfessionalWithDetails[]; total: number }> {
+    const page = params.page || 1;
+    const limit = params.limit || 20;
+    const skip = (page - 1) * limit;
+
+    const where: any = {};
+
+    if (params.status) {
+      if (params.status === 'PENDING' || params.status === 'APPROVED' || params.status === 'REJECTED') {
+        where.verificationStatus = params.status as VerificationStatus;
+      } else if (params.status === 'ACTIVE' || params.status === 'SUSPENDED') {
+        where.user = { status: params.status as UserStatus };
+      }
+    }
+
+    if (params.search) {
+      where.OR = [
+        { name: { contains: params.search, mode: 'insensitive' } },
+        { bio: { contains: params.search, mode: 'insensitive' } },
+        { licenseNumber: { contains: params.search, mode: 'insensitive' } },
+        { user: { email: { contains: params.search, mode: 'insensitive' } } },
+      ];
+    }
+
+    const [items, total] = await Promise.all([
+      prisma.professional.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { createdAt: 'desc' },
+        include: {
+          user: {
+            select: {
+              id: true,
+              email: true,
+              avatarUrl: true,
+              status: true,
               isEmailVerified: true,
               patient: {
                 select: {

@@ -171,4 +171,98 @@ describe('POST /api/auth/login', () => {
     expect(res.body.success).toBe(false);
     expect(res.body.error).toContain('Account is suspended');
   });
+
+  describe('POST /api/v1/auth/admin/login', () => {
+    it('should authenticate an ADMIN user and return access token + set cookies', async () => {
+      const passwordHash = await Argon2Service.hashPassword(credentials.password);
+
+      const mockAdminUser: UserWithProfile = {
+        id: 'uuid-admin-1',
+        email: 'admin@curalink.health',
+        passwordHash,
+        googleId: null,
+        role: Role.ADMIN,
+        status: 'ACTIVE',
+        isEmailVerified: true,
+        emailVerificationToken: null,
+        emailVerificationExpires: null,
+        passwordResetToken: null,
+        passwordResetExpires: null,
+        failedLoginAttempts: 0,
+        lockUntil: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        patient: null,
+        professional: null,
+      };
+
+      vi.spyOn(authRepository, 'findUserByEmail').mockResolvedValue(mockAdminUser);
+      vi.spyOn(authRepository, 'resetFailedLoginAttempts').mockResolvedValue({} as any);
+      vi.spyOn(authRepository, 'createRefreshToken').mockResolvedValue({
+        id: 'uuid-token-admin',
+        tokenHash: 'hash',
+        userId: 'uuid-admin-1',
+        expiresAt: new Date(),
+        revoked: false,
+        createdAt: new Date(),
+      });
+
+      const res = await request(app).post('/api/v1/auth/admin/login').send({
+        email: 'admin@curalink.health',
+        password: credentials.password,
+      });
+
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.user.role).toBe('ADMIN');
+      expect(res.body.data.accessToken).toBeDefined();
+
+      const cookies = res.headers['set-cookie'] as unknown as string[];
+      expect(cookies.some((c) => c.includes('access_token='))).toBe(true);
+    });
+
+    it('should reject a non-admin (PATIENT/DOCTOR) with 403 Forbidden', async () => {
+      const passwordHash = await Argon2Service.hashPassword(credentials.password);
+
+      const mockPatientUser: UserWithProfile = {
+        id: 'uuid-patient-1',
+        email: 'patient@example.com',
+        passwordHash,
+        googleId: null,
+        role: Role.PATIENT,
+        status: 'ACTIVE',
+        isEmailVerified: true,
+        emailVerificationToken: null,
+        emailVerificationExpires: null,
+        passwordResetToken: null,
+        passwordResetExpires: null,
+        failedLoginAttempts: 0,
+        lockUntil: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        patient: null,
+        professional: null,
+      };
+
+      vi.spyOn(authRepository, 'findUserByEmail').mockResolvedValue(mockPatientUser);
+      vi.spyOn(authRepository, 'resetFailedLoginAttempts').mockResolvedValue({} as any);
+      vi.spyOn(authRepository, 'createRefreshToken').mockResolvedValue({
+        id: 'uuid-token-patient',
+        tokenHash: 'hash',
+        userId: 'uuid-patient-1',
+        expiresAt: new Date(),
+        revoked: false,
+        createdAt: new Date(),
+      });
+
+      const res = await request(app).post('/api/v1/auth/admin/login').send({
+        email: 'patient@example.com',
+        password: credentials.password,
+      });
+
+      expect(res.status).toBe(403);
+      expect(res.body.success).toBe(false);
+      expect(res.body.error).toContain('strictly restricted to administrative accounts');
+    });
+  });
 });

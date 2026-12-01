@@ -4,7 +4,7 @@ import crypto from 'crypto';
 import { createApp } from '../../../app.js';
 import { authRepository, UserWithProfile } from '../auth.repository.js';
 import { emailService } from '../../../services/email.service.js';
-import { Role } from '@prisma/client';
+import { Role, User } from '@prisma/client';
 import { BadRequestError } from '../../../utils/apiErrors.js';
 
 describe('Email Verification Endpoints', () => {
@@ -14,13 +14,14 @@ describe('Email Verification Endpoints', () => {
     vi.restoreAllMocks();
   });
 
-  const mockUser: UserWithProfile = {
+  const mockUser: User & { patient: any; professional: any } = {
     id: 'user-uuid-1',
     email: 'patient@example.com',
     passwordHash: '$argon2id$v=19$m=65536,t=3,p=4$someOldPasswordHash',
     googleId: null,
     role: Role.PATIENT,
     status: 'ACTIVE',
+    avatarUrl: null,
     isEmailVerified: false,
     emailVerificationToken: null,
     emailVerificationExpires: null,

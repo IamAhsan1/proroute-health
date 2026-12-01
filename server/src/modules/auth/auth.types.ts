@@ -34,6 +34,7 @@ export interface UserResponseDto {
   role: Role;
   status: UserStatus;
   isEmailVerified: boolean;
+  avatarUrl?: string | null;
   hasPassword?: boolean;
   createdAt: Date;
   patient?: {

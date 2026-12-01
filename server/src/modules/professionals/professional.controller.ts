@@ -138,6 +138,50 @@ export class ProfessionalController {
     });
   });
 
+  public suspendDoctor = asyncHandler(async (req: Request, res: Response) => {
+    const { id } = adminActionParamsSchema.parse(req.params);
+    const suspended = await this.service.suspendDoctor(id);
+    res.status(200).json({
+      success: true,
+      data: suspended,
+      message: 'Doctor account has been suspended successfully.',
+    });
+  });
+
+  public reactivateDoctor = asyncHandler(async (req: Request, res: Response) => {
+    const { id } = adminActionParamsSchema.parse(req.params);
+    const reactivated = await this.service.reactivateDoctor(id);
+    res.status(200).json({
+      success: true,
+      data: reactivated,
+      message: 'Doctor account has been reactivated successfully.',
+    });
+  });
+
+  public getAllDoctors = asyncHandler(async (req: Request, res: Response) => {
+    const page = req.query.page ? parseInt(req.query.page as string, 10) : 1;
+    const limit = req.query.limit ? parseInt(req.query.limit as string, 10) : 20;
+    const status = req.query.status as string | undefined;
+    const search = req.query.search as string | undefined;
+
+    const result = await this.service.getAllDoctorsForAdmin({
+      status,
+      search,
+      page,
+      limit,
+    });
+
+    res.status(200).json({
+      success: true,
+      data: result.items,
+      pagination: {
+        total: result.total,
+        page: result.page,
+        limit: result.limit,
+      },
+    });
+  });
+
   public getApprovedDoctors = asyncHandler(async (req: Request, res: Response) => {
     const query = doctorSearchQuerySchema.parse(req.query);
     const result = await this.service.getApprovedDoctors({

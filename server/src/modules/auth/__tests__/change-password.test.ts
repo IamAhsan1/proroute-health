@@ -15,8 +15,8 @@ describe('POST /api/auth/change-password', () => {
   });
 
   const currentUser = {
-    id: 'user-uuid-1',
-    email: 'patient@example.com',
+    id: `change-pwd-user-${Date.now()}`,
+    email: 'patient-change-pwd@example.com',
     role: Role.PATIENT,
   };
 

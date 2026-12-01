@@ -13,7 +13,7 @@ import {
 } from './auth.schema.js';
 import { authService, AuthService } from './auth.service.js';
 import { AuthTokens, AuthenticatedRequest } from './auth.types.js';
-import { asyncHandler, ApiResponse, UnauthorizedError } from '../../utils/index.js';
+import { asyncHandler, ApiResponse, UnauthorizedError, ForbiddenError } from '../../utils/index.js';
 
 const isProd = config.NODE_ENV === 'production';
 
@@ -84,6 +84,28 @@ export class AuthController {
         accessToken: result.tokens.accessToken,
       },
       'Login successful'
+    );
+  });
+
+  public adminLogin = asyncHandler(async (req: Request, res: Response): Promise<void> => {
+    const validatedInput = loginSchema.parse(req.body);
+    const result = await this.service.login(validatedInput);
+
+    // Enforce administrative role boundary
+    if (result.user.role !== 'ADMIN' && result.user.role !== 'SUPER_ADMIN') {
+      clearAuthCookies(res);
+      throw new ForbiddenError('Access denied. This portal is strictly restricted to administrative accounts.');
+    }
+
+    setAuthCookies(res, result.tokens);
+
+    ApiResponse.success(
+      res,
+      {
+        user: result.user,
+        accessToken: result.tokens.accessToken,
+      },
+      'Administrative authentication successful'
     );
   });
 

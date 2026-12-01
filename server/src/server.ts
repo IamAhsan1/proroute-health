@@ -12,7 +12,7 @@ import {
 import { startEmailWorker, stopEmailWorker } from './workers/email.worker.js';
 
 const server = app.listen(config.PORT, () => {
-  logger.info(`🚀 ProRoute API Server running on port ${config.PORT} [${config.NODE_ENV}]`);
+  logger.info(`🚀 CuraLink API Server running on port ${config.PORT} [${config.NODE_ENV}]`);
 });
 
 if (isRedisConfigured()) {

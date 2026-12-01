@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { VerificationStatus } from '@prisma/client';
+import { VerificationStatus, UserStatus } from '@prisma/client';
 
 export const updateProfessionalProfileSchema = z.object({
   name: z.string().trim().min(2, 'Full name must be at least 2 characters').max(100).optional(),
@@ -19,10 +19,14 @@ export interface ProfessionalProfileResponseDto {
   userId: string;
   email: string;
   name: string;
+  avatarUrl?: string | null;
+  status?: UserStatus;
   user?: {
     id: string;
     name: string;
     email: string;
+    avatarUrl?: string | null;
+    status?: UserStatus;
     isEmailVerified: boolean;
   };
   phone: string | null;

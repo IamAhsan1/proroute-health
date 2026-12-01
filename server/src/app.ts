@@ -16,6 +16,9 @@ import adminDoctorRoutes from './modules/professionals/admin.routes.js';
 import doctorRoutes from './modules/professionals/doctor.routes.js';
 import { doctorAvailabilityRoutes } from './modules/availability/availability.routes.js';
 import appointmentRoutes from './modules/appointments/appointment.routes.js';
+import documentRoutes from './modules/documents/document.routes.js';
+import adminInvitationRoutes from './modules/admin/invitations/admin-invitation.routes.js';
+import adminStaffRoutes from './modules/admin/staff/admin-staff.routes.js';
 
 export const createApp = (): Application => {
   const app: Application = express();
@@ -58,7 +61,7 @@ export const createApp = (): Application => {
       dbLatencyMs: Math.round(performance.now() - start),
       timestamp: new Date().toISOString(),
       uptime: process.uptime(),
-      service: 'ProRoute API',
+      service: 'CuraLink API',
     });
   } catch (err: unknown) {
     logger.error({ err }, 'Deep health check failed: database is unreachable');
@@ -68,7 +71,7 @@ export const createApp = (): Application => {
       error: 'Database unreachable',
       timestamp: new Date().toISOString(),
       uptime: process.uptime(),
-      service: 'ProRoute API',
+      service: 'CuraLink API',
     });
   }
 });
@@ -86,6 +89,9 @@ export const createApp = (): Application => {
     app.use(`${prefix}/doctors`, doctorRoutes);
     app.use(`${prefix}/doctor/availability`, doctorAvailabilityRoutes);
     app.use(`${prefix}/appointments`, appointmentRoutes);
+    app.use(`${prefix}/documents`, documentRoutes);
+    app.use(`${prefix}/admin/invitations`, adminInvitationRoutes);
+    app.use(`${prefix}/admin/staff`, adminStaffRoutes);
   };
 
   mountRoutes('/api/v1');

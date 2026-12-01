@@ -1,4 +1,4 @@
-import { VerificationStatus } from '@prisma/client';
+import { VerificationStatus, UserStatus } from '@prisma/client';
 import { BadRequestError, ConflictError, NotFoundError } from '../../utils/apiErrors.js';
 import { specialtyRepository, SpecialtyRepository } from '../specialties/specialty.repository.js';
 import {
@@ -28,10 +28,14 @@ export class ProfessionalService {
       userId: prof.userId,
       email: prof.user.email,
       name: doctorName,
+      avatarUrl: prof.user.avatarUrl ?? null,
+      status: prof.user.status,
       user: {
         id: prof.userId,
         name: doctorName,
         email: prof.user.email,
+        avatarUrl: prof.user.avatarUrl ?? null,
+        status: prof.user.status,
         isEmailVerified: Boolean((prof.user as any).isEmailVerified),
       },
       phone: prof.user.patient?.phone || null,
@@ -187,10 +191,55 @@ export class ProfessionalService {
 
   public async getApprovedDoctorById(id: string): Promise<ProfessionalProfileResponseDto> {
     const doctor = await this.repo.findById(id);
-    if (!doctor || doctor.verificationStatus !== VerificationStatus.APPROVED) {
+    if (!doctor || doctor.verificationStatus !== VerificationStatus.APPROVED || doctor.user.status === UserStatus.SUSPENDED) {
       throw new NotFoundError('Doctor not found or not currently available');
     }
     return this.formatProfessionalResponse(doctor);
+  }
+
+  public async suspendDoctor(id: string, reason?: string): Promise<ProfessionalProfileResponseDto> {
+    const doctor = await this.repo.findById(id);
+    if (!doctor) {
+      throw new NotFoundError('Doctor not found');
+    }
+
+    await this.repo.updateUserStatus(doctor.userId, UserStatus.SUSPENDED);
+    const updated = await this.repo.findById(id);
+    return this.formatProfessionalResponse(updated!);
+  }
+
+  public async reactivateDoctor(id: string): Promise<ProfessionalProfileResponseDto> {
+    const doctor = await this.repo.findById(id);
+    if (!doctor) {
+      throw new NotFoundError('Doctor not found');
+    }
+
+    await this.repo.updateUserStatus(doctor.userId, UserStatus.ACTIVE);
+    const updated = await this.repo.findById(id);
+    return this.formatProfessionalResponse(updated!);
+  }
+
+  public async getAllDoctorsForAdmin(params: {
+    status?: string;
+    search?: string;
+    page?: number;
+    limit?: number;
+  }): Promise<{ items: ProfessionalProfileResponseDto[]; total: number; page: number; limit: number }> {
+    const page = params.page || 1;
+    const limit = params.limit || 20;
+
+    const { items, total } = await this.repo.findAllDoctorsForAdmin({
+      ...params,
+      page,
+      limit,
+    });
+
+    return {
+      items: items.map((item) => this.formatProfessionalResponse(item)),
+      total,
+      page,
+      limit,
+    };
   }
 }
 

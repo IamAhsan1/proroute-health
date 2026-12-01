@@ -354,35 +354,36 @@ export class AuthService {
       role: user.role,
       status: user.status,
       isEmailVerified: user.isEmailVerified,
+      avatarUrl: user.avatarUrl ?? null,
       hasPassword: Boolean(user.passwordHash),
       createdAt: user.createdAt,
       patient: user.patient
         ? {
-            id: user.patient.id,
-            name: user.patient.name,
-            phone: user.patient.phone,
-            dateOfBirth: user.patient.dateOfBirth
-              ? user.patient.dateOfBirth.toISOString().slice(0, 10)
-              : null,
-            gender: user.patient.gender ?? null,
-            bloodGroup: user.patient.bloodGroup ?? null,
-            allergies: user.patient.allergies ?? null,
-            emergencyContactName: user.patient.emergencyContactName ?? null,
-            emergencyContactPhone: user.patient.emergencyContactPhone ?? null,
-          }
+          id: user.patient.id,
+          name: user.patient.name,
+          phone: user.patient.phone,
+          dateOfBirth: user.patient.dateOfBirth
+            ? user.patient.dateOfBirth.toISOString().slice(0, 10)
+            : null,
+          gender: user.patient.gender ?? null,
+          bloodGroup: user.patient.bloodGroup ?? null,
+          allergies: user.patient.allergies ?? null,
+          emergencyContactName: user.patient.emergencyContactName ?? null,
+          emergencyContactPhone: user.patient.emergencyContactPhone ?? null,
+        }
         : null,
       professional: user.professional
         ? {
-            id: user.professional.id,
-            name: user.professional.name ?? null,
-            profession: user.professional.profession,
-            specialtyId: user.professional.specialtyId,
-            verificationStatus: user.professional.verificationStatus,
-            consultationFee: user.professional.consultationFee
-              ? Number(user.professional.consultationFee)
-              : null,
-            bio: user.professional.bio,
-          }
+          id: user.professional.id,
+          name: user.professional.name ?? null,
+          profession: user.professional.profession,
+          specialtyId: user.professional.specialtyId,
+          verificationStatus: user.professional.verificationStatus,
+          consultationFee: user.professional.consultationFee
+            ? Number(user.professional.consultationFee)
+            : null,
+          bio: user.professional.bio,
+        }
         : null,
     };
   }
@@ -424,8 +425,11 @@ export class AuthService {
           googleId: payload.sub,
           role: (input.role as Role) || Role.PATIENT,
           name: payload.name || 'Google User',
+          avatarUrl: payload.picture,
         });
       }
+    } else if (payload.picture && !(user as any).avatarUrl) {
+      await this.repo.updateUserAvatar(user.id, payload.picture);
     }
 
     if (user.status === 'SUSPENDED') {
