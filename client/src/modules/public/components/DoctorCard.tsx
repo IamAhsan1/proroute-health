@@ -2,6 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PublicDoctor } from '../../../services/doctor.service';
 import { useCurrency } from '../../../context/CurrencyContext';
+import { UserAvatar } from '../../../components/UserAvatar';
 import {
   Stethoscope,
   HeartPulse,
@@ -49,7 +50,7 @@ export const DoctorCard: React.FC<DoctorCardProps> = ({
   viewMode = 'grid',
 }) => {
   const navigate = useNavigate();
-  const { currency, formatFee, rate } = useCurrency();
+  const { formatFee } = useCurrency();
   const SpecialtyIcon = getSpecialtyLucideIcon(doc.specialty?.slug);
 
   const handleBook = () => {
@@ -60,12 +61,8 @@ export const DoctorCard: React.FC<DoctorCardProps> = ({
     }
   };
 
-  const feeValue = doc.consultationFee ? Number(doc.consultationFee) : 35;
+  const feeValue = doc.consultationFee ? Number(doc.consultationFee) : 2500;
   const primaryFee = formatFee(feeValue);
-  const secondaryFee =
-    currency === 'PKR'
-      ? `$${feeValue.toFixed(0)}`
-      : `~Rs. ${Math.round(feeValue * rate).toLocaleString('en-PK')}`;
 
   // ===================== LIST VIEW SHAPE =====================
   if (viewMode === 'list') {
@@ -74,9 +71,13 @@ export const DoctorCard: React.FC<DoctorCardProps> = ({
         {/* Left: Practitioner Identity */}
         <div className="flex items-start sm:items-center gap-4 flex-1 min-w-0">
           <div className="relative shrink-0">
-            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-surface-container-high flex items-center justify-center text-primary font-bold text-xl border border-primary/20 shadow-xs transition-transform duration-200 group-hover:scale-[1.02] motion-reduce:transform-none">
-              {doc.name.charAt(0)}
-            </div>
+            <UserAvatar
+              userId={doc.userId || doc.id}
+              avatarKey={doc.avatarUrl}
+              name={doc.name}
+              className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl border border-primary/20 shadow-xs transition-transform duration-200 group-hover:scale-[1.02] motion-reduce:transform-none object-cover"
+              fallbackClassName="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-surface-container-high text-primary font-bold text-xl"
+            />
             <span
               className="absolute -bottom-0.5 -right-0.5 flex h-3.5 w-3.5 items-center justify-center"
               title="Verified & Active Practitioner"
@@ -124,7 +125,7 @@ export const DoctorCard: React.FC<DoctorCardProps> = ({
             </div>
 
             <p className="text-xs text-on-surface-variant line-clamp-1 mt-1.5 leading-relaxed hidden sm:block">
-              {doc.bio || 'Board-certified medical practitioner available for remote telehealth consultations.'}
+              {doc.bio || 'Dedicated medical specialist available for in-clinic and online consultations.'}
             </p>
           </div>
         </div>
@@ -139,9 +140,6 @@ export const DoctorCard: React.FC<DoctorCardProps> = ({
               <span className="font-headline font-extrabold text-xl text-primary">
                 {primaryFee}
               </span>
-              <span className="text-[11px] font-mono text-on-surface-variant/75">
-                ({secondaryFee})
-              </span>
             </div>
           </div>
 
@@ -151,7 +149,7 @@ export const DoctorCard: React.FC<DoctorCardProps> = ({
             className="group/btn px-5 py-2.5 rounded-xl text-xs font-semibold bg-primary text-on-primary hover:bg-primary/90 shadow-sm shadow-primary/20 hover:shadow-md hover:shadow-primary/30 transition-all duration-200 flex items-center gap-1.5 active:scale-95 motion-reduce:transform-none cursor-pointer"
           >
             <Calendar className="w-3.5 h-3.5 transition-transform duration-200 group-hover/btn:scale-110 motion-reduce:transform-none" />
-            <span>Book Slot</span>
+            <span>Book Visit</span>
             <ChevronRight className="w-3.5 h-3.5 opacity-70 transition-transform duration-200 group-hover/btn:translate-x-0.5 motion-reduce:transform-none" />
           </button>
         </div>
@@ -166,9 +164,13 @@ export const DoctorCard: React.FC<DoctorCardProps> = ({
       <div className="flex items-start gap-4">
         {/* Avatar */}
         <div className="relative shrink-0">
-          <div className="w-14 h-14 rounded-2xl bg-surface-container-high flex items-center justify-center text-primary font-bold text-xl border border-primary/20 shadow-xs transition-transform duration-200 group-hover:scale-[1.03] motion-reduce:transform-none">
-            {doc.name.charAt(0)}
-          </div>
+          <UserAvatar
+            userId={doc.userId || doc.id}
+            avatarKey={doc.avatarUrl}
+            name={doc.name}
+            className="w-14 h-14 rounded-2xl border border-primary/20 shadow-xs transition-transform duration-200 group-hover:scale-[1.03] motion-reduce:transform-none object-cover"
+            fallbackClassName="w-14 h-14 rounded-2xl bg-surface-container-high text-primary font-bold text-xl"
+          />
           <span
             className="absolute -bottom-0.5 -right-0.5 flex h-3.5 w-3.5 items-center justify-center"
             title="Online & Available"
@@ -229,9 +231,6 @@ export const DoctorCard: React.FC<DoctorCardProps> = ({
             <span className="font-headline font-extrabold text-lg text-primary">
               {primaryFee}
             </span>
-            <span className="text-[10px] font-mono text-on-surface-variant/75">
-              ({secondaryFee})
-            </span>
           </div>
         </div>
 
@@ -241,7 +240,7 @@ export const DoctorCard: React.FC<DoctorCardProps> = ({
           className="group/btn px-4 py-2.5 rounded-xl text-xs font-semibold bg-primary text-on-primary hover:bg-primary/90 shadow-sm shadow-primary/20 hover:shadow-md hover:shadow-primary/30 transition-all duration-200 flex items-center gap-1.5 active:scale-95 motion-reduce:transform-none cursor-pointer"
         >
           <Calendar className="w-3.5 h-3.5 transition-transform duration-200 group-hover/btn:scale-110 motion-reduce:transform-none" />
-          <span>Book Slot</span>
+          <span>Book Visit</span>
           <ChevronRight className="w-3.5 h-3.5 opacity-70 transition-transform duration-200 group-hover/btn:translate-x-0.5 motion-reduce:transform-none" />
         </button>
       </div>

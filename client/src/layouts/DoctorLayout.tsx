@@ -26,7 +26,7 @@ export const DoctorLayout: React.FC<DoctorLayoutProps> = ({ currentUser, onLogou
     if (location.pathname.includes('/doctor/dashboard')) return 'Doctor Workspace Overview';
     if (location.pathname.includes('/doctor/profile')) return 'Medical Credentials & Licensure';
     if (location.pathname.includes('/doctor/schedule')) return 'Availability Schedule Builder';
-    if (location.pathname.includes('/doctor/appointments')) return 'Patient Consultation Queue';
+    if (location.pathname.includes('/doctor/appointments')) return 'Patient Appointments & Consultations';
     if (location.pathname.includes('/doctor/documents')) return 'Patient Records & Documents';
     if (location.pathname.includes('/doctor/chat')) return 'Live Telehealth Consultations';
     return 'Doctor Dashboard';
@@ -57,7 +57,7 @@ export const DoctorLayout: React.FC<DoctorLayoutProps> = ({ currentUser, onLogou
         },
         {
           to: '/doctor/appointments',
-          label: 'Consultation Queue',
+          label: 'Patient Appointments',
           icon: Calendar,
         },
       ],
@@ -81,13 +81,13 @@ export const DoctorLayout: React.FC<DoctorLayoutProps> = ({ currentUser, onLogou
 
   return (
     <DashboardShell
-      brandName="ProRoute"
-      brandTag="DOCTOR"
+      brandName="CuraLink"
+      brandTag="CLINICAL"
       brandIcon={Stethoscope}
       brandColorClass="text-secondary"
       portalName="Doctor Workspace"
       breadcrumbTitle={getBreadcrumbTitle()}
-      storageKey="proroute-sidebar-collapsed"
+      storageKey="CuraLink-sidebar-collapsed"
       currentUser={currentUser}
       userDisplayName={doctorDisplayName}
       userRoleBadge="Physician"

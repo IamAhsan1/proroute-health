@@ -25,11 +25,15 @@ const ThemeProviderContext = createContext<ThemeProviderState>(initialState);
 export function ThemeProvider({
   children,
   defaultTheme = 'dark',
-  storageKey = 'proroute-theme',
+  storageKey = 'curalink-theme',
   ...props
 }: ThemeProviderProps) {
   const [theme, setTheme] = useState<Theme>(
-    () => (localStorage.getItem(storageKey) as Theme) || defaultTheme
+    () =>
+      (localStorage.getItem(storageKey) as Theme) ||
+      (localStorage.getItem('CuraLink-theme') as Theme) ||
+      (localStorage.getItem('proroute-theme') as Theme) ||
+      defaultTheme
   );
 
   const [resolvedTheme, setResolvedTheme] = useState<'dark' | 'light'>(

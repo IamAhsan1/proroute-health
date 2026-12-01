@@ -2,25 +2,10 @@ import React, { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, UserProfile } from './api/client';
-import { AuthEnclave } from './components/AuthEnclave';
 import { RoleGuard } from './routes/RoleGuard';
-import { PublicLayout } from './layouts/PublicLayout';
-import { DoctorLayout } from './layouts/DoctorLayout';
-import { AdminLayout } from './layouts/AdminLayout';
-import { PatientLayout } from './layouts/PatientLayout';
-import { DoctorDirectoryPage, SpecialtiesPage } from './modules/public';
-import { DoctorDetailPage } from './modules/public/pages/DoctorDetailPage';
-import { LandingPage } from './modules/public/pages/LandingPage';
-import { ThemePreviewPage } from './modules/public/pages/ThemePreviewPage';
-import { DoctorDashboardPage, DoctorProfilePage } from './modules/doctor';
-import { DoctorSchedulePage } from './modules/doctor/pages/DoctorSchedulePage';
-import { AdminDashboardPage, AdminVerificationsPage, AdminSpecialtiesPage } from './modules/admin';
-import { PatientPortalPage, PatientProfilePage } from './modules/patient';
-import { PatientAppointmentsPage } from './modules/patient/pages/PatientAppointmentsPage';
-import { DoctorAppointmentsPage } from './modules/doctor/pages/DoctorAppointmentsPage';
-import { VerifyEmailPage, ResetPasswordPage } from './modules/auth';
-import { ErrorBoundary } from './components/ErrorBoundary';
+import { Loadable, lazyNamed } from './components/Loadable';
 import { PlannedFeaturePage } from './components/PlannedFeaturePage';
+import { AppLoadingScreen } from './components/AppLoadingScreen';
 import {
   FileText,
   MessageSquare,
@@ -28,6 +13,58 @@ import {
   CreditCard,
   History,
 } from 'lucide-react';
+
+// ============================================================================
+// 1. Initial / Core Eager Pages (Instant First Paint & Essential Navigation)
+// ============================================================================
+import { PublicLayout } from './layouts/PublicLayout';
+import { LandingPage } from './modules/public/pages/LandingPage';
+import { LoginPage } from './modules/auth/pages/LoginPage';
+import { RegisterPage } from './modules/auth/pages/RegisterPage';
+
+// ============================================================================
+// 2. Heavy Public Pages (Lazy Loaded On-Demand via Loadable HOC)
+// ============================================================================
+const DoctorDirectoryPage = Loadable(lazyNamed(() => import('./modules/public/pages/DoctorDirectoryPage'), 'DoctorDirectoryPage'));
+const DoctorDetailPage = Loadable(lazyNamed(() => import('./modules/public/pages/DoctorDetailPage'), 'DoctorDetailPage'));
+const SpecialtiesPage = Loadable(lazyNamed(() => import('./modules/public/pages/SpecialtiesPage'), 'SpecialtiesPage'));
+const AboutPage = Loadable(lazyNamed(() => import('./modules/public/pages/AboutPage'), 'AboutPage'));
+const ContactPage = Loadable(lazyNamed(() => import('./modules/public/pages/ContactPage'), 'ContactPage'));
+const HowItWorksPage = Loadable(lazyNamed(() => import('./modules/public/pages/HowItWorksPage'), 'HowItWorksPage'));
+const PrivacyPage = Loadable(lazyNamed(() => import('./modules/public/pages/PrivacyPage'), 'PrivacyPage'));
+const TermsPage = Loadable(lazyNamed(() => import('./modules/public/pages/TermsPage'), 'TermsPage'));
+const JoinAsDoctorPage = Loadable(lazyNamed(() => import('./modules/public/pages/JoinAsDoctorPage'), 'JoinAsDoctorPage'));
+const ThemePreviewPage = Loadable(lazyNamed(() => import('./modules/public/pages/ThemePreviewPage'), 'ThemePreviewPage'));
+const VerifyEmailPage = Loadable(lazyNamed(() => import('./modules/auth/pages/VerifyEmailPage'), 'VerifyEmailPage'));
+const ResetPasswordPage = Loadable(lazyNamed(() => import('./modules/auth/pages/ResetPasswordPage'), 'ResetPasswordPage'));
+
+// ============================================================================
+// 3. Doctor Clinical Workspace (Role-Isolated Lazy Chunks)
+// ============================================================================
+const DoctorLayout = Loadable(lazyNamed(() => import('./layouts/DoctorLayout'), 'DoctorLayout'));
+const DoctorDashboardPage = Loadable(lazyNamed(() => import('./modules/doctor/pages/DoctorDashboardPage'), 'DoctorDashboardPage'));
+const DoctorProfilePage = Loadable(lazyNamed(() => import('./modules/doctor/pages/DoctorProfilePage'), 'DoctorProfilePage'));
+const DoctorSchedulePage = Loadable(lazyNamed(() => import('./modules/doctor/pages/DoctorSchedulePage'), 'DoctorSchedulePage'));
+const DoctorAppointmentsPage = Loadable(lazyNamed(() => import('./modules/doctor/pages/DoctorAppointmentsPage'), 'DoctorAppointmentsPage'));
+
+// ============================================================================
+// 4. Admin & Super Admin Governance (Restricted Lazy Chunks)
+// ============================================================================
+const AdminLayout = Loadable(lazyNamed(() => import('./layouts/AdminLayout'), 'AdminLayout'));
+const AdminLoginPage = Loadable(lazyNamed(() => import('./modules/admin/pages/AdminLoginPage'), 'AdminLoginPage'));
+const AdminAcceptInvitePage = Loadable(lazyNamed(() => import('./modules/admin/pages/AdminAcceptInvitePage'), 'AdminAcceptInvitePage'));
+const AdminDashboardPage = Loadable(lazyNamed(() => import('./modules/admin/pages/AdminDashboardPage'), 'AdminDashboardPage'));
+const AdminVerificationsPage = Loadable(lazyNamed(() => import('./modules/admin/pages/AdminVerificationsPage'), 'AdminVerificationsPage'));
+const AdminSpecialtiesPage = Loadable(lazyNamed(() => import('./modules/admin/pages/AdminSpecialtiesPage'), 'AdminSpecialtiesPage'));
+const AdminDoctorsManagementPage = Loadable(lazyNamed(() => import('./modules/admin/pages/AdminDoctorsManagementPage'), 'AdminDoctorsManagementPage'));
+
+// ============================================================================
+// 5. Patient Telehealth Portal (Dedicated Patient Lazy Chunks)
+// ============================================================================
+const PatientLayout = Loadable(lazyNamed(() => import('./layouts/PatientLayout'), 'PatientLayout'));
+const PatientPortalPage = Loadable(lazyNamed(() => import('./modules/patient/pages/PatientPortalPage'), 'PatientPortalPage'));
+const PatientProfilePage = Loadable(lazyNamed(() => import('./modules/patient/pages/PatientProfilePage'), 'PatientProfilePage'));
+const PatientAppointmentsPage = Loadable(lazyNamed(() => import('./modules/patient/pages/PatientAppointmentsPage'), 'PatientAppointmentsPage'));
 
 export const App: React.FC = () => {
   const queryClient = useQueryClient();
@@ -76,20 +113,7 @@ export const App: React.FC = () => {
   };
 
   if (isLoading) {
-    return (
-      <main className="w-full min-h-screen bg-background flex flex-col items-center justify-center relative overflow-hidden">
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-surface-container-highest flex items-center justify-center relative shadow-lg">
-            <span className="material-symbols-outlined text-primary text-[24px] animate-pulse">
-              vital_signs
-            </span>
-          </div>
-          <p className="text-xs font-mono text-outline animate-pulse">
-            Loading ProRoute Healthcare...
-          </p>
-        </div>
-      </main>
-    );
+    return <AppLoadingScreen />;
   }
 
   const user = currentUser ?? null;
@@ -113,31 +137,26 @@ export const App: React.FC = () => {
           />
           <Route
             path="/auth"
-            element={
-              <div className="w-full min-h-[calc(100vh-4rem)] flex flex-col justify-center items-center py-8 px-4">
-                <AuthEnclave currentUser={user} onSuccess={handleAuthSuccess} />
-              </div>
-            }
+            element={<Navigate to="/login" replace />}
           />
           <Route
             path="/login"
-            element={
-              <div className="w-full min-h-[calc(100vh-4rem)] flex flex-col justify-center items-center py-8 px-4">
-                <AuthEnclave currentUser={user} initialMode="signin" onSuccess={handleAuthSuccess} />
-              </div>
-            }
+            element={<LoginPage currentUser={user} onSuccess={handleAuthSuccess} />}
           />
           <Route
             path="/register"
-            element={
-              <div className="w-full min-h-[calc(100vh-4rem)] flex flex-col justify-center items-center py-8 px-4">
-                <AuthEnclave currentUser={user} initialMode="signup" onSuccess={handleAuthSuccess} />
-              </div>
-            }
+            element={<RegisterPage currentUser={user} onSuccess={handleAuthSuccess} />}
           />
           <Route path="/doctors" element={<DoctorDirectoryPage />} />
           <Route path="/doctors/:id" element={<DoctorDetailPage />} />
           <Route path="/specialties" element={<SpecialtiesPage />} />
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="/contact" element={<ContactPage />} />
+          <Route path="/how-it-works" element={<HowItWorksPage />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
+          <Route path="/terms" element={<TermsPage />} />
+          <Route path="/join-as-doctor" element={<JoinAsDoctorPage />} />
+          <Route path="/for-doctors" element={<JoinAsDoctorPage />} />
           <Route path="/theme-preview" element={<ThemePreviewPage />} />
           <Route path="/verify-email" element={<VerifyEmailPage currentUser={user} />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
@@ -198,47 +217,43 @@ export const App: React.FC = () => {
           />
         </Route>
 
+        {/* Dedicated Administrative Login Gateway & Invitation Setup */}
+        <Route
+          path="/admin/login"
+          element={<AdminLoginPage currentUser={user} onSuccess={handleAuthSuccess} />}
+        />
+        <Route
+          path="/admin/accept-invite"
+          element={<AdminAcceptInvitePage onSuccess={handleAuthSuccess} />}
+        />
+
         {/* 3. Administrative Operations Portal (Role-Protected for ADMIN & SUPER_ADMIN) */}
         <Route
           element={
-            <RoleGuard user={user} allowedRoles={['ADMIN', 'SUPER_ADMIN']}>
-              <ErrorBoundary fallbackTitle="Admin Portal Error">
-                <AdminLayout currentUser={user} onLogout={handleLogout} />
-              </ErrorBoundary>
+            <RoleGuard user={user} allowedRoles={['ADMIN', 'SUPER_ADMIN']} redirectTo="/admin/login">
+              <AdminLayout currentUser={user} onLogout={handleLogout} />
             </RoleGuard>
           }
         >
           <Route
             path="/admin"
-            element={
-              <ErrorBoundary fallbackTitle="Admin Dashboard Error">
-                <AdminDashboardPage currentUser={user} />
-              </ErrorBoundary>
-            }
+            element={<AdminDashboardPage currentUser={user} />}
           />
           <Route
             path="/admin/dashboard"
-            element={
-              <ErrorBoundary fallbackTitle="Admin Dashboard Error">
-                <AdminDashboardPage currentUser={user} />
-              </ErrorBoundary>
-            }
+            element={<AdminDashboardPage currentUser={user} />}
           />
           <Route
             path="/admin/verifications"
-            element={
-              <ErrorBoundary fallbackTitle="Verification Queue Error">
-                <AdminVerificationsPage currentUser={user} />
-              </ErrorBoundary>
-            }
+            element={<AdminVerificationsPage currentUser={user} />}
+          />
+          <Route
+            path="/admin/doctors"
+            element={<AdminDoctorsManagementPage currentUser={user} />}
           />
           <Route
             path="/admin/specialties"
-            element={
-              <ErrorBoundary fallbackTitle="Specialties Error">
-                <AdminSpecialtiesPage currentUser={user} />
-              </ErrorBoundary>
-            }
+            element={<AdminSpecialtiesPage currentUser={user} />}
           />
           <Route
             path="/admin/bookings"

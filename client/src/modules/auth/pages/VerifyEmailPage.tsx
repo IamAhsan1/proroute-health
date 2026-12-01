@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { api, UserProfile } from '../../../api/client';
@@ -25,37 +25,60 @@ export const VerifyEmailPage: React.FC<VerifyEmailPageProps> = ({ currentUser })
   const [resending, setResending] = useState(false);
   const [resendMsg, setResendMsg] = useState<string | null>(null);
 
+  // Prevent duplicate execution under React 18 StrictMode
+  const attemptedTokenRef = useRef<string | null>(null);
+
   useEffect(() => {
+    // 1. If currently logged in user is already verified, display immediate success
+    if (currentUser?.isEmailVerified) {
+      setSuccess('Your email address is already verified! Your account is active and ready to use.');
+      return;
+    }
+
     if (!token) {
       setError('No verification token provided in the URL. Please check the link sent to your email.');
       return;
     }
 
-    let isMounted = true;
+    // 2. Prevent duplicate in-flight API requests for the same token
+    if (attemptedTokenRef.current === token.trim()) {
+      return;
+    }
+    attemptedTokenRef.current = token.trim();
+
     setLoading(true);
     setError(null);
 
     api
       .verifyEmail({ token: token.trim() })
       .then((res) => {
-        if (!isMounted) return;
         setSuccess(res.data?.message || 'Email verified successfully! Your account is now fully active.');
         queryClient.invalidateQueries({ queryKey: ['currentUser'] });
         queryClient.invalidateQueries({ queryKey: ['myDoctorProfile'] });
       })
-      .catch((err: any) => {
-        if (!isMounted) return;
-        const msg = err.response?.data?.message || err.message || 'Email verification failed or token has expired.';
+      .catch(async (err: any) => {
+        // 3. Fallback: Check if the account was already verified by a concurrent or earlier request
+        try {
+          const meRes = await api.getMe();
+          if (meRes.data?.isEmailVerified) {
+            setSuccess('Your email address is already verified! Your account is active and ready to use.');
+            queryClient.setQueryData(['currentUser'], meRes.data);
+            return;
+          }
+        } catch {
+          // Guest or unauthenticated session
+        }
+
+        const msg =
+          err.response?.data?.message ||
+          err.message ||
+          'Email verification link has expired or has already been used. If you have already verified your account, you can sign in directly.';
         setError(msg);
       })
       .finally(() => {
-        if (isMounted) setLoading(false);
+        setLoading(false);
       });
-
-    return () => {
-      isMounted = false;
-    };
-  }, [token, queryClient]);
+  }, [token, currentUser?.isEmailVerified, queryClient]);
 
   const handleResend = async () => {
     if (!currentUser?.email) return;

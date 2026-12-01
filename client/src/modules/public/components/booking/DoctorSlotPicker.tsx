@@ -224,7 +224,7 @@ export const DoctorSlotPicker: React.FC<DoctorSlotPickerProps> = ({
 
         {/* Selected Slot Confirmation Banner */}
         {selectedSlot && (
-          <div className="p-4 rounded-xl border border-primary/30 bg-primary/5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-in fade-in duration-150">
+          <div className="p-4 rounded-xl border border-surface-container-highest bg-surface-container-high/60 flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-in fade-in duration-150">
             <div className="space-y-1">
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-primary" />
@@ -249,16 +249,18 @@ export const DoctorSlotPicker: React.FC<DoctorSlotPickerProps> = ({
               {consultationFee !== undefined && consultationFee !== null && (
                 <div className="text-right">
                   <span className="text-[10px] text-on-surface-variant block uppercase font-bold">Fee</span>
-                  <span className="text-sm font-extrabold text-primary">${consultationFee}</span>
+                  <span className="text-sm font-extrabold text-primary">
+                    {Number(consultationFee) > 0 ? `Rs. ${Number(consultationFee).toLocaleString('en-PK')}` : 'Free'}
+                  </span>
                 </div>
               )}
 
               <Button
                 type="button"
-                variant="clinical"
+                variant="default"
                 size="default"
                 onClick={() => onBookSlot?.(selectedSlot)}
-                className="gap-2 font-bold px-6"
+                className="gap-2 font-bold px-6 bg-primary hover:bg-primary/90 text-on-primary"
               >
                 Book Appointment
               </Button>

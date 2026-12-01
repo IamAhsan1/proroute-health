@@ -1,5 +1,7 @@
 @import 'tailwindcss';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root,
 .light {
   /* Warm Alabaster Linen Surface Hierarchy */
@@ -14,9 +16,9 @@
   --surface-container-highest: #E7E2D6;
 
   --on-surface: #1C1917;
-  --on-surface-variant: #57534E;
+  --on-surface-variant: #44403C;
 
-  --outline: #D6D0C4;
+  --outline: #716D68;
   --outline-variant: #E7E2D6;
 
   /* Rich Warm Amber / Honey Gold Primary (WCAG AA Compliant 4.7:1) */
@@ -50,9 +52,9 @@
   --surface-container-highest: #38332E;
 
   --on-surface: #F5F5F4;
-  --on-surface-variant: #A8A29E;
+  --on-surface-variant: #D6D3D1;
 
-  --outline: #57534E;
+  --outline: #A8A29E;
   --outline-variant: #34302C;
 
   /* Glowing Warm Amber Gold */
@@ -145,6 +147,20 @@
 @keyframes zoomOut {
   from { opacity: 1; transform: scale(1); }
   to { opacity: 0; transform: scale(0.95); }
+}
+
+@keyframes shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(200%); }
+}
+
+@keyframes progressPulse {
+  0%, 100% { opacity: 0.85; }
+  50% { opacity: 1; }
+}
+
+.animate-shimmer {
+  animation: shimmer 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
 .animate-dialog-overlay[data-state='open'] {

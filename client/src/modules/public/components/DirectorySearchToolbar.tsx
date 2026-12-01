@@ -1,6 +1,5 @@
 import React, { useRef, useEffect } from 'react';
 import { Search, X } from 'lucide-react';
-import { useCurrency } from '../../../context/CurrencyContext';
 
 interface DirectorySearchToolbarProps {
   searchQuery: string;
@@ -16,7 +15,6 @@ export const DirectorySearchToolbar: React.FC<DirectorySearchToolbarProps> = ({
   onMaxFeeChange,
 }) => {
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const { currency, rate } = useCurrency();
 
   // Global '/' keyboard shortcut to focus search input
   useEffect(() => {
@@ -72,25 +70,23 @@ export const DirectorySearchToolbar: React.FC<DirectorySearchToolbarProps> = ({
       {/* Fee Filter Slider */}
       <div className="md:col-span-4 flex flex-col gap-1.5 bg-surface-container-lowest px-4 py-2.5 rounded-xl border border-surface-container-highest shadow-sm">
         <div className="flex items-center justify-between text-xs">
-          <span className="text-on-surface-variant font-medium">Max Consultation Fee</span>
+          <span className="text-on-surface-variant font-medium">Max Fee (PKR)</span>
           <span className="font-mono font-bold text-secondary text-right">
-            {maxFee >= 500
+            {maxFee >= 10000
               ? 'Any fee'
-              : currency === 'PKR'
-              ? `Rs. ${Math.round(maxFee * rate).toLocaleString('en-PK')} ($${maxFee})`
-              : `$${maxFee}`}
+              : `Rs. ${maxFee.toLocaleString('en-PK')}`}
           </span>
         </div>
         <input
           type="range"
-          min="20"
-          max="500"
-          step="10"
+          min="500"
+          max="10000"
+          step="500"
           value={maxFee}
           onChange={(e) => onMaxFeeChange(Number(e.target.value))}
           aria-label="Maximum consultation fee"
-          aria-valuemin={20}
-          aria-valuemax={500}
+          aria-valuemin={500}
+          aria-valuemax={10000}
           aria-valuenow={maxFee}
           className="w-full accent-primary cursor-pointer h-1.5 bg-surface-container-highest rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         />

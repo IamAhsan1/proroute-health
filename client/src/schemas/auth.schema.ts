@@ -37,7 +37,9 @@ export const registerFormSchema = z.object({
     .toLowerCase()
     .trim(),
   password: passwordValidation,
-  role: z.enum(['PATIENT', 'DOCTOR']).default('PATIENT'),
+  role: z.enum(['PATIENT', 'DOCTOR'], {
+    errorMap: () => ({ message: 'Please select whether you are registering as a Patient or Doctor' }),
+  }),
 });
 
 export type RegisterFormData = z.infer<typeof registerFormSchema>;

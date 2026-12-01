@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { api, UserProfile } from '../api/client';
@@ -29,6 +29,7 @@ import {
   resetPasswordFormSchema,
   ResetPasswordFormData,
 } from '../schemas/auth.schema';
+import { CuraLinkLogo } from './CuraLinkLogo';
 
 declare global {
   interface Window {
@@ -100,9 +101,13 @@ export const AuthEnclave: React.FC<AuthEnclaveProps> = ({
   const paramRole = searchParams.get('role');
   const paramMode = searchParams.get('mode');
 
-  const [role, setRole] = useState<'patient' | 'doctor'>(
-    paramRole === 'doctor' ? 'doctor' : 'patient'
-  );
+  // For signup, only pre-select role if explicitly provided in URL (e.g. ?role=doctor)
+  const [role, setRole] = useState<'patient' | 'doctor' | null>(() => {
+    if (paramRole === 'doctor') return 'doctor';
+    if (paramRole === 'patient') return 'patient';
+    return null; // explicit selection required
+  });
+
   const [mode, setMode] = useState<'signin' | 'signup'>(() => {
     if (initialMode) return initialMode;
     if (location.pathname === '/register' || paramMode === 'signup') return 'signup';
@@ -178,7 +183,12 @@ export const AuthEnclave: React.FC<AuthEnclaveProps> = ({
     reset: resetSignupForm,
   } = useForm<RegisterFormData>({
     resolver: zodResolver(registerFormSchema),
-    defaultValues: { name: '', email: '', password: '', role: 'PATIENT' },
+    defaultValues: {
+      name: '',
+      email: '',
+      password: '',
+      role: paramRole === 'doctor' ? 'DOCTOR' : paramRole === 'patient' ? 'PATIENT' : (undefined as any),
+    },
     mode: 'onTouched',
   });
 
@@ -206,7 +216,11 @@ export const AuthEnclave: React.FC<AuthEnclaveProps> = ({
 
   // Sync role changes with signup form
   useEffect(() => {
-    setSignupValue('role', role === 'doctor' ? 'DOCTOR' : 'PATIENT');
+    if (role === 'doctor') {
+      setSignupValue('role', 'DOCTOR', { shouldValidate: true, shouldDirty: true });
+    } else if (role === 'patient') {
+      setSignupValue('role', 'PATIENT', { shouldValidate: true, shouldDirty: true });
+    }
   }, [role, setSignupValue]);
 
   // Detect email verification or password reset tokens in URL
@@ -390,6 +404,12 @@ export const AuthEnclave: React.FC<AuthEnclaveProps> = ({
     setGlobalSuccess(null);
     setUnverifiedEmail(null);
     setResendVerificationSuccess(null);
+
+    if (!role) {
+      setGlobalError('Please select whether you are registering as a Patient or Healthcare Practitioner.');
+      return;
+    }
+
     try {
       const res = await api.register({
         email: data.email,
@@ -459,15 +479,12 @@ export const AuthEnclave: React.FC<AuthEnclaveProps> = ({
         <div className="hidden md:flex md:col-span-5 bg-slate-900 border-r border-surface-container-highest text-white p-8 flex-col justify-between relative overflow-hidden">
           {/* Top Brand Header */}
           <div className="relative z-10">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-primary/20 border border-primary/30 flex items-center justify-center font-black text-white shadow-xs">
-                <Stethoscope className="w-5 h-5 text-primary" />
-              </div>
-              <div>
-                <span className="font-headline font-bold text-sm tracking-wide text-white block">ProRoute Health</span>
-                <span className="text-[10px] text-emerald-400 font-medium tracking-wide block">Verified Clinical Network</span>
-              </div>
-            </div>
+            <Link to="/" className="inline-block hover:opacity-90 transition-opacity">
+              <CuraLinkLogo size={32} mode="dark" />
+            </Link>
+            <span className="text-[10px] text-emerald-400 font-medium tracking-wide block mt-1.5">
+              Verified Clinical Network
+            </span>
           </div>
 
           {/* Center Trust Value Props */}
@@ -511,20 +528,23 @@ export const AuthEnclave: React.FC<AuthEnclaveProps> = ({
         {/* Right Column: Interactive Enclave Form */}
         <div className="col-span-1 md:col-span-7 p-6 sm:p-8 flex flex-col justify-center bg-surface-container/90">
           {/* Mobile-only Brand Header */}
-          <div className="md:hidden flex items-center justify-center gap-2.5 mb-5 text-center">
-            <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center border border-primary/20">
-              <Stethoscope className="w-5 h-5 text-primary" />
-            </div>
-            <div className="text-left">
-              <h1 className="text-base font-bold text-on-surface">ProRoute Health</h1>
-              <p className="text-[10px] text-outline uppercase tracking-wider">Patient &amp; Doctor Portal</p>
-            </div>
+          <div className="md:hidden flex flex-col items-center justify-center gap-1 mb-5 text-center">
+            <Link to="/" className="inline-block hover:opacity-90 transition-opacity">
+              <CuraLinkLogo size={32} />
+            </Link>
+            <p className="text-[10px] text-outline uppercase tracking-wider">Patient &amp; Doctor Portal</p>
           </div>
 
           {/* Desktop Right Header */}
           <div className="hidden md:block mb-5">
-            <h2 className="text-lg font-bold text-on-surface">Welcome to ProRoute</h2>
-            <p className="text-xs text-on-surface-variant">Sign in to your account or register below.</p>
+            <h2 className="text-xl font-headline font-bold text-on-surface">
+              {mode === 'signin' ? 'Sign In to CuraLink' : 'Create Your Account'}
+            </h2>
+            <p className="text-xs text-on-surface-variant mt-1">
+              {mode === 'signin'
+                ? 'Welcome back. Access your appointments and consultations.'
+                : 'Join our verified healthcare network as a patient or practitioner.'}
+            </p>
           </div>
 
           {/* Global Enclave Status Alerts */}
@@ -702,69 +722,13 @@ export const AuthEnclave: React.FC<AuthEnclaveProps> = ({
             </div>
           ) : (
             <>
-              {/* Segmented Role Selector */}
-              <div className="w-full bg-surface-container-lowest p-1 rounded-lg flex items-center justify-between gap-1 mb-5 border border-surface-container-highest">
-                <button
-                  type="button"
-                  onClick={() => setRole('patient')}
-                  className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded text-xs font-semibold transition-colors duration-150 cursor-pointer ${
-                    role === 'patient'
-                      ? 'bg-surface-container-high text-primary font-bold shadow-xs'
-                      : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high/40'
-                  }`}
-                >
-                  <HeartPulse className="w-4 h-4" />
-                  <span>Patient</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setRole('doctor')}
-                  className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded text-xs font-semibold transition-colors duration-150 cursor-pointer ${
-                    role === 'doctor'
-                      ? 'bg-surface-container-high text-primary font-bold shadow-xs'
-                      : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high/40'
-                  }`}
-                >
-                  <Stethoscope className="w-4 h-4" />
-                  <span>Doctor / Specialist</span>
-                </button>
-              </div>
-
-              {/* Auth Mode Switcher (Sign In vs Create Account) */}
-              <div className="flex items-center justify-center gap-8 mb-6 relative">
-                <button
-                  type="button"
-                  onClick={() => switchMode('signin')}
-                  className={`pb-2 text-sm font-bold transition-colors duration-150 relative cursor-pointer ${
-                    mode === 'signin' ? 'text-primary' : 'text-on-surface-variant hover:text-on-surface'
-                  }`}
-                >
-                  Sign In
-                  {mode === 'signin' && (
-                    <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-primary rounded-full" />
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => switchMode('signup')}
-                  className={`pb-2 text-sm font-bold transition-colors duration-150 relative cursor-pointer ${
-                    mode === 'signup' ? 'text-primary' : 'text-on-surface-variant hover:text-on-surface'
-                  }`}
-                >
-                  Create Account
-                  {mode === 'signup' && (
-                    <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-primary rounded-full" />
-                  )}
-                </button>
-              </div>
-
               {/* Sign In Form */}
               {mode === 'signin' ? (
                 <form onSubmit={handleLoginSubmit(onLogin)} className="flex flex-col gap-4">
                   {/* Email Input */}
                   <div className="flex flex-col gap-1.5">
                     <label className="text-[11px] text-on-surface-variant font-semibold tracking-wide" htmlFor="login-email">
-                      {role === 'doctor' ? 'Doctor / Clinic Email' : 'Email Address'}
+                      Email Address
                     </label>
                     <div className="relative flex items-center">
                       <Mail className="w-4 h-4 text-outline absolute left-3.5 pointer-events-none" />
@@ -772,7 +736,7 @@ export const AuthEnclave: React.FC<AuthEnclaveProps> = ({
                         id="login-email"
                         type="email"
                         {...registerLogin('email')}
-                        placeholder={role === 'doctor' ? 'doctor@hospital.org' : 'patient@gmail.com'}
+                        placeholder="your.email@example.com"
                         className={`w-full bg-surface-container-lowest text-on-surface placeholder:text-outline text-sm pl-10 pr-4 py-2.5 rounded-lg border transition-all ${
                           loginErrors.email ? 'border-error focus:border-error' : 'border-outline-variant/30 focus:border-primary'
                         } focus:outline-none`}
@@ -843,17 +807,85 @@ export const AuthEnclave: React.FC<AuthEnclaveProps> = ({
                         <span>Signing in...</span>
                       </span>
                     ) : (
-                      <span>{role === 'doctor' ? 'Sign In as Doctor' : 'Sign In'}</span>
+                      <span>Sign In</span>
                     )}
                   </button>
                 </form>
               ) : (
                 /* Create Account Form */
                 <form onSubmit={handleSignupSubmit(onSignup)} className="flex flex-col gap-4">
+                  {/* Explicit Role Selection (Compulsory, No Silent Default) */}
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[11px] text-on-surface-variant font-semibold tracking-wide">
+                      Select Account Type <span className="text-error">*</span>
+                    </label>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => setRole('patient')}
+                        className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
+                          role === 'patient'
+                            ? 'bg-primary/10 border-primary text-primary shadow-xs'
+                            : 'bg-surface-container-lowest border-surface-container-highest text-on-surface-variant hover:border-outline-variant/60'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between mb-1">
+                          <HeartPulse className={`w-4 h-4 ${role === 'patient' ? 'text-primary' : 'text-on-surface-variant'}`} />
+                          <div
+                            className={`w-4 h-4 rounded-full border flex items-center justify-center text-[9px] ${
+                              role === 'patient' ? 'border-primary bg-primary text-on-primary font-bold' : 'border-outline/40'
+                            }`}
+                          >
+                            {role === 'patient' ? '✓' : ''}
+                          </div>
+                        </div>
+                        <div>
+                          <p className={`text-xs font-bold ${role === 'patient' ? 'text-primary' : 'text-on-surface'}`}>
+                            Patient
+                          </p>
+                          <p className="text-[10px] text-outline mt-0.5">Book consultations</p>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setRole('doctor')}
+                        className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
+                          role === 'doctor'
+                            ? 'bg-primary/10 border-primary text-primary shadow-xs'
+                            : 'bg-surface-container-lowest border-surface-container-highest text-on-surface-variant hover:border-outline-variant/60'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between mb-1">
+                          <Stethoscope className={`w-4 h-4 ${role === 'doctor' ? 'text-primary' : 'text-on-surface-variant'}`} />
+                          <div
+                            className={`w-4 h-4 rounded-full border flex items-center justify-center text-[9px] ${
+                              role === 'doctor' ? 'border-primary bg-primary text-on-primary font-bold' : 'border-outline/40'
+                            }`}
+                          >
+                            {role === 'doctor' ? '✓' : ''}
+                          </div>
+                        </div>
+                        <div>
+                          <p className={`text-xs font-bold ${role === 'doctor' ? 'text-primary' : 'text-on-surface'}`}>
+                            Doctor / Specialist
+                          </p>
+                          <p className="text-[10px] text-outline mt-0.5">Manage practice &amp; slots</p>
+                        </div>
+                      </button>
+                    </div>
+                    {signupErrors.role && (
+                      <span className="text-[11px] text-error flex items-center gap-1 mt-0.5">
+                        <AlertCircle className="w-3.5 h-3.5 text-error" />
+                        {signupErrors.role.message}
+                      </span>
+                    )}
+                  </div>
+
                   {/* Full Name */}
                   <div className="flex flex-col gap-1.5">
                     <label className="text-[11px] text-on-surface-variant font-semibold tracking-wide" htmlFor="signup-name">
-                      Full Legal Name
+                      Full Legal Name <span className="text-error">*</span>
                     </label>
                     <div className="relative flex items-center">
                       <User className="w-4 h-4 text-outline absolute left-3.5 pointer-events-none" />
@@ -878,7 +910,7 @@ export const AuthEnclave: React.FC<AuthEnclaveProps> = ({
                   {/* Email Address */}
                   <div className="flex flex-col gap-1.5">
                     <label className="text-[11px] text-on-surface-variant font-semibold tracking-wide" htmlFor="signup-email">
-                      {role === 'doctor' ? 'Doctor / Clinic Email' : 'Email Address'}
+                      {role === 'doctor' ? 'Doctor / Clinic Email' : 'Email Address'} <span className="text-error">*</span>
                     </label>
                     <div className="relative flex items-center">
                       <Mail className="w-4 h-4 text-outline absolute left-3.5 pointer-events-none" />
@@ -997,6 +1029,30 @@ export const AuthEnclave: React.FC<AuthEnclaveProps> = ({
                   </button>
                 )}
               </div>
+              {/* Direct Route Alternate Link */}
+              <div className="mt-5 text-center">
+                {mode === 'signin' ? (
+                  <p className="text-xs text-on-surface-variant">
+                    Don't have an account yet?{' '}
+                    <Link
+                      to={`/register${role === 'doctor' ? '?role=doctor' : ''}`}
+                      className="font-bold text-primary hover:underline"
+                    >
+                      Create an account
+                    </Link>
+                  </p>
+                ) : (
+                  <p className="text-xs text-on-surface-variant">
+                    Already have an account?{' '}
+                    <Link
+                      to={`/login${role === 'doctor' ? '?role=doctor' : ''}`}
+                      className="font-bold text-primary hover:underline"
+                    >
+                      Sign in here
+                    </Link>
+                  </p>
+                )}
+              </div>
             </>
           )}
 
@@ -1009,6 +1065,15 @@ export const AuthEnclave: React.FC<AuthEnclaveProps> = ({
             <p className="text-[11px] text-outline">
               Your medical records and consultation history remain private and securely encrypted.
             </p>
+            <div className="mt-2 pt-2 border-t border-outline-variant/20 w-full flex justify-center">
+              <Link
+                to="/admin/login"
+                className="text-[11px] text-outline hover:text-primary transition-colors inline-flex items-center gap-1"
+              >
+                <span>Healthcare Administrator?</span>
+                <span className="font-semibold underline">Access Admin Portal &rarr;</span>
+              </Link>
+            </div>
           </div>
         </div>
       </div>

@@ -79,12 +79,12 @@ describe('DoctorDirectoryPage Component', () => {
 
     // Specialty appears both as a filter chip and in the doctor card badge
     expect(screen.getAllByText('Cardiology').length).toBeGreaterThanOrEqual(2);
-    // Fee is formatted with 2 decimal places ($180.00)
-    expect(screen.getByText('$180.00')).toBeDefined();
+    // Fee is formatted in native PKR (Rs. 180)
+    expect(screen.getByText('Rs. 180')).toBeDefined();
     // Clinical experience text
     expect(screen.getByText(/10 years clinical exp/i)).toBeDefined();
     // Action button
-    expect(screen.getByText('Book Slot')).toBeDefined();
+    expect(screen.getByText(/Book Visit/i)).toBeDefined();
   });
 
   it('renders empty state when no doctors match query', async () => {

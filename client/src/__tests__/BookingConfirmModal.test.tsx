@@ -54,7 +54,7 @@ describe('BookingConfirmModal', () => {
 
     expect(screen.getByText(/Dr\. Gregory House/i)).toBeDefined();
     expect(screen.getByText(/Cardiology/i)).toBeDefined();
-    expect(screen.getByText(/\$100/i)).toBeDefined();
+    expect(screen.getByText(/Rs\.\s*100/i)).toBeDefined();
     expect(screen.getByText(/Scheduled Appointment Time/i)).toBeDefined();
   });
 

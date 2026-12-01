@@ -1,10 +1,9 @@
-import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React from 'react';
+import { Link } from 'react-router-dom';
 import {
   Stethoscope,
   ShieldCheck,
   Zap,
-  Lock,
   Star,
   Users,
   HeartPulse,
@@ -13,8 +12,13 @@ import {
   Sparkles,
   Baby,
   CheckCircle2,
+  Calendar,
+  Clock,
+  ArrowRight,
+  BadgeCheck,
 } from 'lucide-react';
 import { UserProfile } from '../../../api/client';
+import { CLINICAL_DOCTOR_ASSETS, PATIENT_AVATARS } from '../../../data/clinicalAssets';
 
 interface LandingPageProps {
   currentUser: UserProfile | null;
@@ -31,22 +35,6 @@ const FEATURED_SPECIALTIES = [
 ];
 
 export const LandingPage: React.FC<LandingPageProps> = ({ currentUser }) => {
-  const [symptomInput, setSymptomInput] = useState('');
-  const navigate = useNavigate();
-
-  const handleSymptomSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (symptomInput.trim()) {
-      navigate(`/doctors?search=${encodeURIComponent(symptomInput.trim())}`);
-    } else {
-      navigate('/doctors');
-    }
-  };
-
-  const setPrompt = (text: string) => {
-    setSymptomInput(text);
-  };
-
   return (
     <div className="w-full flex flex-col bg-background text-on-surface overflow-hidden">
       {/* 1. HERO SECTION */}
@@ -90,159 +78,197 @@ export const LandingPage: React.FC<LandingPageProps> = ({ currentUser }) => {
               <div className="inline-flex items-center gap-2 self-start px-3.5 py-1.5 rounded-full bg-surface-container-high border border-surface-container-highest shadow-xs">
                 <span className="w-2 h-2 rounded-full bg-primary" />
                 <span className="text-xs font-semibold tracking-wide uppercase text-on-surface">
-                  Verified Healthcare Platform
+                  Verified Healthcare Network
                 </span>
                 <span className="text-outline text-xs">•</span>
-                <span className="text-xs font-semibold text-secondary">Zero Double-Booking</span>
+                <span className="text-xs font-semibold text-secondary">Guaranteed Appointments</span>
               </div>
 
-              <h1 className="font-headline font-extrabold text-4xl sm:text-5xl lg:text-6xl tracking-tight leading-[1.15] text-on-surface">
+              <h1 className="font-headline font-extrabold text-4xl sm:text-5xl lg:text-6xl tracking-tight leading-[1.15] text-on-surface text-balance">
                 Smarter Access. Verified Doctors.{' '}
                 <span className="text-primary">
                   Better Care in Minutes.
                 </span>
               </h1>
 
-              <p className="text-base sm:text-lg text-on-surface-variant max-w-2xl leading-relaxed">
-                Connect with board-certified medical specialists across certified clinical departments. Instant online appointment booking, verified PMDC licensure, and private telehealth consultations.
+              <p className="text-base sm:text-lg text-on-surface-variant max-w-2xl leading-relaxed text-pretty">
+                Find top-rated doctors, book verified appointments instantly, and consult in private — without long waits or crowded waiting rooms.
               </p>
 
-              {/* Interactive Symptom Search & Triage Input */}
-              <form onSubmit={handleSymptomSearch} className="w-full max-w-2xl mt-2 flex flex-col gap-2.5">
-                <div className="p-1 rounded-2xl bg-surface-container border border-surface-container-highest shadow-sm">
-                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center bg-surface-container-lowest rounded-xl px-4 py-2 gap-3">
-                    <div className="flex items-center gap-2 text-secondary shrink-0 pt-1 sm:pt-0">
-                      <Stethoscope className="w-5 h-5 text-secondary" />
+              {/* Primary Call-to-Actions (CTAs) */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 pt-2">
+                <Link
+                  to="/doctors"
+                  className="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-2xl bg-primary hover:bg-primary/90 text-on-primary font-bold text-sm shadow-md hover:shadow-lg transition-all active:scale-[0.98] group"
+                >
+                  <Calendar className="size-4.5" />
+                  <span>Book an Appointment</span>
+                  <ArrowRight className="size-4 group-hover:translate-x-0.5 transition-transform" />
+                </Link>
+
+                <Link
+                  to="/specialties"
+                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-surface-container hover:bg-surface-container-high border border-surface-container-highest text-on-surface font-semibold text-sm transition-all hover:border-outline/40 active:scale-[0.98]"
+                >
+                  <Stethoscope className="size-4.5 text-secondary" />
+                  <span>Browse Specialties</span>
+                </Link>
+              </div>
+
+              {/* Value Highlights Pills */}
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-xs text-on-surface-variant">
+                <span className="flex items-center gap-1.5 font-medium">
+                  <CheckCircle2 className="size-4 text-emerald-500 shrink-0" />
+                  PMDC Verified Specialists
+                </span>
+                <span className="flex items-center gap-1.5 font-medium">
+                  <CheckCircle2 className="size-4 text-emerald-500 shrink-0" />
+                  Guaranteed Zero Double-Booking
+                </span>
+                <span className="flex items-center gap-1.5 font-medium">
+                  <CheckCircle2 className="size-4 text-emerald-500 shrink-0" />
+                  Instant Online Scheduling
+                </span>
+              </div>
+
+              {/* Micro Metrics & Patient Social Proof */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 pt-6 border-t border-surface-container-highest/60 max-w-2xl mt-2">
+                <div className="flex items-center gap-3">
+                  <div className="flex -space-x-2.5 overflow-hidden">
+                    {PATIENT_AVATARS.map((src, i) => (
+                      <img
+                        key={i}
+                        src={src}
+                        alt="Patient consultation"
+                        className="inline-block size-9 rounded-full ring-2 ring-surface object-cover shadow-xs"
+                      />
+                    ))}
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-1 text-xs font-bold text-on-surface tabular-nums">
+                      <span>4.9 / 5.0</span>
+                      <div className="flex text-amber-400">
+                        {[...Array(5)].map((_, idx) => (
+                          <Star key={idx} className="size-3 fill-amber-400" />
+                        ))}
+                      </div>
                     </div>
-                    <input
-                      type="text"
-                      value={symptomInput}
-                      onChange={(e) => setSymptomInput(e.target.value)}
-                      placeholder="Search condition or symptom (e.g. chest tightness, migraine)..."
-                      className="w-full bg-transparent text-sm text-on-surface placeholder:text-outline focus:outline-none py-1.5"
-                    />
-                    <button
-                      type="submit"
-                      className="inline-flex items-center justify-center bg-primary hover:bg-primary/90 text-on-primary font-semibold text-xs px-5 py-2.5 rounded-xl shrink-0 shadow-sm transition-all active:scale-95 cursor-pointer"
-                    >
-                      <span>Find Doctors</span>
-                    </button>
+                    <p className="text-[11px] text-on-surface-variant font-medium">
+                      From 2,400+ verified consultations
+                    </p>
                   </div>
                 </div>
 
-                {/* Frequent Quick Prompt Chips */}
-                <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
-                  <span className="text-[11px] font-mono uppercase tracking-wider text-outline font-semibold">
-                    Common:
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setPrompt('Chest pain and palpitations')}
-                    className="px-2.5 py-1 rounded-full bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-secondary text-xs transition-colors"
-                  >
-                    Chest Pain
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPrompt('Migraine and headache')}
-                    className="px-2.5 py-1 rounded-full bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-secondary text-xs transition-colors"
-                  >
-                    Migraine
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPrompt('Skin rash and acne')}
-                    className="px-2.5 py-1 rounded-full bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-secondary text-xs transition-colors"
-                  >
-                    Skin Issues
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPrompt('Pediatric fever')}
-                    className="px-2.5 py-1 rounded-full bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-secondary text-xs transition-colors"
-                  >
-                    Pediatric Care
-                  </button>
-                </div>
-              </form>
-
-              {/* Micro Metrics Banner */}
-              <div className="grid grid-cols-3 gap-4 pt-6 border-t border-surface-container-highest/60 max-w-2xl mt-2">
-                <div>
-                  <div className="flex items-center gap-1 font-headline font-bold text-xl sm:text-2xl text-on-surface">
-                    <span>4.9</span>
-                    <span className="text-secondary text-base">/5</span>
-                    <Star className="w-4 h-4 text-amber-400 fill-amber-400 ml-0.5" />
+                <div className="flex items-center gap-6 divide-x divide-surface-container-highest/60">
+                  <div className="pl-4 first:pl-0 tabular-nums">
+                    <span className="font-headline font-extrabold text-xl text-on-surface block">
+                      100<span className="text-primary">%</span>
+                    </span>
+                    <span className="text-[11px] text-on-surface-variant font-medium">PMDC Verified</span>
                   </div>
-                  <span className="text-xs text-on-surface-variant">Doctor Trust Score</span>
-                </div>
-                <div>
-                  <div className="font-headline font-bold text-xl sm:text-2xl text-on-surface">
-                    100<span className="text-primary">%</span>
+                  <div className="pl-6 tabular-nums">
+                    <span className="font-headline font-extrabold text-xl text-primary block">
+                      100<span className="text-primary">%</span>
+                    </span>
+                    <span className="text-[11px] text-on-surface-variant font-medium">Time Guaranteed</span>
                   </div>
-                  <span className="text-xs text-on-surface-variant">PMDC Verified Roster</span>
-                </div>
-                <div>
-                  <div className="font-headline font-bold text-xl sm:text-2xl text-secondary">
-                    &lt; 15 <span className="text-xs text-on-surface">min</span>
-                  </div>
-                  <span className="text-xs text-on-surface-variant">Average Booking Time</span>
                 </div>
               </div>
             </div>
 
-            {/* Right Clinical Showcase Card */}
+            {/* Right Clinical Showcase: Human Doctor Showcase with Floating Badges */}
             <div className="lg:col-span-5 relative flex justify-center lg:justify-end">
-              <div className="w-full max-w-md bg-surface-container backdrop-blur-2xl rounded-3xl border border-surface-container-highest p-6 sm:p-8 shadow-xl flex flex-col gap-6 relative overflow-hidden">
-                <div className="flex items-center justify-between pb-4 border-b border-surface-container-highest/60">
-                  <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center font-bold text-xl">
-                      PR
+              <div className="relative w-full max-w-md">
+                
+                {/* Glow Backdrop */}
+                <div className="absolute -inset-2 bg-gradient-to-tr from-primary/20 via-secondary/15 to-emerald-500/20 rounded-3xl blur-2xl opacity-70 -z-10" />
+
+                {/* Primary Doctor Portrait Showcase Card */}
+                <div className="w-full bg-surface-container/90 backdrop-blur-xl rounded-3xl border border-surface-container-highest/80 shadow-2xl overflow-hidden group">
+                  
+                  {/* Photo Container */}
+                  <div className="relative h-80 sm:h-88 w-full overflow-hidden bg-slate-900">
+                    <img
+                      src={CLINICAL_DOCTOR_ASSETS[0].avatarUrl}
+                      alt={CLINICAL_DOCTOR_ASSETS[0].name}
+                      className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
+                    />
+                    
+                    {/* Dark gradient overlay for text readability */}
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent" />
+
+                    {/* Top Right Live Practitioner Indicator */}
+                    <div className="absolute top-4 right-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-950/70 backdrop-blur-md border border-white/10 text-emerald-400 text-xs font-semibold shadow-lg">
+                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                      <span>Accepting Patients</span>
                     </div>
-                    <div>
-                      <h4 className="font-headline font-bold text-base text-on-surface">Clinical Quality</h4>
-                      <p className="text-[11px] text-outline">PMDC Verified Roster</p>
+
+                    {/* In-Photo Doctor Info */}
+                    <div className="absolute bottom-4 left-4 right-4 text-white">
+                      <div className="flex items-center gap-1.5 mb-1">
+                        <span className="px-2 py-0.5 rounded-md bg-primary/80 backdrop-blur-md text-[10px] font-bold uppercase tracking-wider text-white">
+                          Featured Specialist
+                        </span>
+                        <span className="px-2 py-0.5 rounded-md bg-white/15 backdrop-blur-md text-[10px] font-semibold text-slate-200">
+                          {CLINICAL_DOCTOR_ASSETS[0].experience}
+                        </span>
+                      </div>
+                      <h3 className="font-headline font-bold text-xl text-white flex items-center gap-1.5">
+                        <span>{CLINICAL_DOCTOR_ASSETS[0].name}</span>
+                        <BadgeCheck className="w-5 h-5 text-emerald-400 fill-emerald-400/20" />
+                      </h3>
+                      <p className="text-xs text-slate-300 font-medium">
+                        {CLINICAL_DOCTOR_ASSETS[0].specialty}
+                      </p>
                     </div>
                   </div>
-                  <span className="px-2.5 py-1 rounded-full bg-primary/15 text-primary text-[10px] font-bold">
-                    ● ACTIVE
-                  </span>
+
+                  {/* Card Bottom Meta & Booking Trigger */}
+                  <div className="p-4 sm:p-5 bg-surface-container space-y-3.5">
+                    <div className="flex items-center justify-between text-xs">
+                      <div className="flex items-center gap-1.5 text-on-surface font-semibold">
+                        <Clock className="size-3.5 text-primary" />
+                        <span>Next Slot: <strong className="text-primary tabular-nums">{CLINICAL_DOCTOR_ASSETS[0].nextSlot}</strong></span>
+                      </div>
+                      <div className="flex items-center gap-1 text-on-surface-variant font-medium tabular-nums">
+                        <Star className="size-3.5 text-amber-400 fill-amber-400" />
+                        <span>{CLINICAL_DOCTOR_ASSETS[0].rating} ({CLINICAL_DOCTOR_ASSETS[0].reviewsCount} reviews)</span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 pt-1">
+                      <Link
+                        to="/doctors"
+                        className="flex-1 py-2.5 px-4 rounded-xl bg-primary hover:bg-primary/90 text-on-primary font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all cursor-pointer"
+                      >
+                        <Calendar className="size-3.5" />
+                        <span>Book Instant Slot</span>
+                      </Link>
+                      <Link
+                        to="/doctors"
+                        className="py-2.5 px-3 rounded-xl border border-surface-container-highest hover:bg-surface-container-high text-on-surface text-xs font-semibold transition-colors"
+                        aria-label="Browse specialist directory"
+                      >
+                        <ArrowRight className="size-3.5" />
+                      </Link>
+                    </div>
+                  </div>
                 </div>
 
-                {/* 3 Core Value Pillows */}
-                <div className="flex flex-col gap-3 text-xs">
-                  <div className="p-3 rounded-2xl bg-surface-container-low border border-surface-container-highest flex items-start gap-3">
-                    <ShieldCheck className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-                    <div>
-                      <span className="font-bold text-on-surface block">Guaranteed Appointments</span>
-                      <span className="text-[11px] text-on-surface-variant font-sans">Real-time scheduling ensures your confirmed consultation slot is protected with zero double-booking.</span>
-                    </div>
+                {/* Floating Decorative Badges (Visual Depth & Credibility) */}
+                <div className="hidden sm:flex items-center gap-2.5 p-3 rounded-2xl bg-surface/90 backdrop-blur-xl border border-surface-container-highest shadow-xl absolute -bottom-5 -left-6 z-20 animate-in slide-in-from-left duration-500">
+                  <div className="size-9 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center shrink-0">
+                    <ShieldCheck className="size-5" />
                   </div>
-
-                  <div className="p-3 rounded-2xl bg-surface-container-low border border-surface-container-highest flex items-start gap-3">
-                    <Lock className="w-5 h-5 text-secondary shrink-0 mt-0.5" />
-                    <div>
-                      <span className="font-bold text-on-surface block">Confidential Health Records</span>
-                      <span className="text-[11px] text-on-surface-variant font-sans">Your medical files, diagnostic reports, and doctor chats remain strictly private and encrypted.</span>
-                    </div>
-                  </div>
-
-                  <div className="p-3 rounded-2xl bg-surface-container-low border border-surface-container-highest flex items-start gap-3">
-                    <Zap className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
-                    <div>
-                      <span className="font-bold text-on-surface block">Verified Medical Specialists</span>
-                      <span className="text-[11px] text-on-surface-variant font-sans">Every physician undergoes official PMDC license and credential review before listing.</span>
-                    </div>
+                  <div>
+                    <p className="text-xs font-bold text-on-surface">Verified Doctor</p>
+                    <p className="text-[10px] text-on-surface-variant tabular-nums">PMDC License #48291-P Active</p>
                   </div>
                 </div>
 
-                <div className="pt-2">
-                  <Link
-                    to="/doctors"
-                    className="w-full py-3.5 px-4 rounded-2xl bg-primary hover:bg-primary/90 text-on-primary font-semibold text-xs flex items-center justify-center shadow-sm transition-all cursor-pointer"
-                  >
-                    <span>Browse All Verified Doctors</span>
-                  </Link>
+                <div className="hidden sm:flex items-center gap-2 p-2.5 px-3 rounded-xl bg-surface/90 backdrop-blur-xl border border-surface-container-highest shadow-lg absolute -top-4 -left-4 z-20">
+                  <Zap className="size-4 text-amber-500" />
+                  <span className="text-[11px] font-bold text-on-surface">Guaranteed Confirmed Booking</span>
                 </div>
               </div>
             </div>
@@ -250,7 +276,99 @@ export const LandingPage: React.FC<LandingPageProps> = ({ currentUser }) => {
         </div>
       </section>
 
-      {/* 2. SPECIALTIES BENTO TAXONOMY */}
+      {/* 2. FEATURED TOP SPECIALISTS SHOWCASE */}
+      <section className="w-full py-16 bg-surface px-4 sm:px-6 lg:px-8 border-t border-surface-container-highest/60">
+        <div className="max-w-7xl mx-auto flex flex-col gap-8">
+          <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4">
+            <div>
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 text-primary text-[11px] font-bold tracking-wide uppercase mb-2">
+                <BadgeCheck className="w-3.5 h-3.5" />
+                <span>Verified Practitioners</span>
+              </div>
+              <h2 className="font-headline font-bold text-2xl sm:text-3xl text-on-surface">
+                Consult with Top Clinical Specialists
+              </h2>
+              <p className="text-xs sm:text-sm text-on-surface-variant mt-1 max-w-xl">
+                Board-certified physicians verified by Pakistan Medical &amp; Dental Council with real-time online scheduling.
+              </p>
+            </div>
+            <Link
+              to="/doctors"
+              className="text-xs font-bold text-primary hover:underline flex items-center gap-1 shrink-0"
+            >
+              <span>View all 40+ doctors</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+
+          {/* Cards Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {CLINICAL_DOCTOR_ASSETS.map((doc) => (
+              <div
+                key={doc.id}
+                className="bg-surface-container/70 rounded-3xl border border-surface-container-highest/80 shadow-xs hover:border-primary/50 hover:shadow-xl transition-all duration-300 flex flex-col overflow-hidden group hover:-translate-y-1"
+              >
+                {/* Photo & Live Tag */}
+                <div className="relative h-56 w-full overflow-hidden bg-slate-900">
+                  <img
+                    src={doc.avatarUrl}
+                    alt={doc.name}
+                    className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent" />
+                  
+                  <span className="absolute top-3 right-3 px-2.5 py-0.5 rounded-full bg-slate-950/70 backdrop-blur-md border border-white/10 text-emerald-400 text-[10px] font-bold">
+                    ● ACTIVE
+                  </span>
+
+                  <div className="absolute bottom-3 left-3 right-3 text-white">
+                    <p className="text-[10px] text-slate-300 font-mono">{doc.hospital}</p>
+                    <h3 className="font-headline font-bold text-base text-white flex items-center gap-1">
+                      <span>{doc.name}</span>
+                      <BadgeCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+                    </h3>
+                  </div>
+                </div>
+
+                {/* Body Content */}
+                <div className="p-4 flex flex-col justify-between flex-1 gap-3.5">
+                  <div className="space-y-1.5">
+                    <span className="inline-block px-2.5 py-0.5 rounded-md bg-secondary/10 text-secondary text-[11px] font-bold">
+                      {doc.specialty}
+                    </span>
+                    <p className="text-[11px] text-on-surface-variant font-medium">
+                      {doc.credentials} • {doc.experience}
+                    </p>
+                  </div>
+
+                  <div className="pt-2 border-t border-surface-container-highest/60 flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-1 font-bold text-on-surface">
+                      <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
+                      <span>{doc.rating}</span>
+                      <span className="text-[10px] text-outline font-normal">({doc.reviewsCount})</span>
+                    </div>
+
+                    <div className="flex items-center gap-1 text-[11px] text-primary font-semibold">
+                      <Clock className="w-3 h-3" />
+                      <span>{doc.nextSlot}</span>
+                    </div>
+                  </div>
+
+                  <Link
+                    to="/doctors"
+                    className="w-full py-2.5 px-3 rounded-xl bg-primary hover:bg-primary/90 text-on-primary font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+                  >
+                    <Calendar className="w-3.5 h-3.5" />
+                    <span>Book Consultation</span>
+                  </Link>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 3. SPECIALTIES BENTO TAXONOMY */}
       <section className="w-full py-16 bg-surface-container-low/50 border-t border-surface-container-highest/60 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto flex flex-col gap-10">
           <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4">
@@ -298,49 +416,87 @@ export const LandingPage: React.FC<LandingPageProps> = ({ currentUser }) => {
       </section>
 
       {/* 3. HOW IT WORKS IN 3 STEPS */}
-      <section className="w-full py-16 bg-surface-container-low/40 border-t border-surface-container-highest/60 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto flex flex-col gap-10">
-          <div className="text-center max-w-2xl mx-auto space-y-2">
-            <span className="text-xs uppercase tracking-widest text-primary font-bold">
-              Seamless Healthcare
-            </span>
-            <h2 className="font-headline font-bold text-2xl sm:text-3xl text-on-surface">
-              How ProRoute Works
+      <section className="w-full py-20 bg-surface-container-low/40 border-t border-surface-container-highest/60 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
+        <div className="absolute inset-0 bg-radial-[circle_at_top,_var(--tw-gradient-stops)] from-primary/5 via-transparent to-transparent pointer-events-none" />
+        <div className="max-w-7xl mx-auto flex flex-col gap-12 relative z-10">
+          <div className="text-center max-w-2xl mx-auto space-y-3">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-semibold uppercase tracking-wider">
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Simple &amp; Reliable</span>
+            </div>
+            <h2 className="font-headline font-bold text-2xl sm:text-4xl text-on-surface">
+              How CuraLink Works
             </h2>
             <p className="text-xs sm:text-sm text-on-surface-variant leading-relaxed">
-              Experience concurrency-safe scheduling with zero double-booking and verified practitioners.
+              Book quality medical care in three simple steps — no phone calls, no waiting, no uncertainty.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="p-6 rounded-2xl bg-surface border border-surface-container-highest/80 shadow-xs flex flex-col gap-3">
-              <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold text-sm">
-                01
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 relative">
+            {/* Step 1 */}
+            <div className="group p-7 rounded-3xl bg-surface border border-surface-container-highest/80 hover:border-primary/40 shadow-xs hover:shadow-lg transition-all duration-300 flex flex-col gap-4 relative">
+              <div className="flex items-center justify-between">
+                <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center font-bold text-base shadow-xs group-hover:scale-105 transition-transform">
+                  01
+                </div>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-primary/80 bg-primary/5 px-2.5 py-1 rounded-full border border-primary/10">
+                  Step 1
+                </span>
               </div>
-              <h3 className="text-base font-bold text-on-surface">Browse &amp; Select Specialist</h3>
+              <h3 className="text-lg font-bold text-on-surface group-hover:text-primary transition-colors">
+                Find Your Specialist
+              </h3>
               <p className="text-xs text-on-surface-variant leading-relaxed">
-                Filter by clinical department, review verified medical credentials, and view real-time 14-day calendar availability.
+                Browse verified medical doctors by specialty, check qualifications and real patient reviews, and see live available consultation hours.
               </p>
+              <div className="mt-auto pt-4 border-t border-surface-container-highest/60 flex items-center gap-2 text-[11px] text-on-surface-variant">
+                <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                <span>Verified Specialist Doctors</span>
+              </div>
             </div>
 
-            <div className="p-6 rounded-2xl bg-surface border border-surface-container-highest/80 shadow-xs flex flex-col gap-3">
-              <div className="w-10 h-10 rounded-xl bg-secondary/10 text-secondary flex items-center justify-center font-bold text-sm">
-                02
+            {/* Step 2 */}
+            <div className="group p-7 rounded-3xl bg-surface border border-surface-container-highest/80 hover:border-primary/40 shadow-xs hover:shadow-lg transition-all duration-300 flex flex-col gap-4 relative">
+              <div className="flex items-center justify-between">
+                <div className="w-12 h-12 rounded-2xl bg-secondary/15 text-secondary flex items-center justify-center font-bold text-base shadow-xs group-hover:scale-105 transition-transform">
+                  02
+                </div>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-secondary bg-secondary/10 px-2.5 py-1 rounded-full border border-secondary/20">
+                  Step 2
+                </span>
               </div>
-              <h3 className="text-base font-bold text-on-surface">Instant 15-Min Hold Lock</h3>
+              <h3 className="text-lg font-bold text-on-surface group-hover:text-secondary transition-colors">
+                Choose Time &amp; Confirm
+              </h3>
               <p className="text-xs text-on-surface-variant leading-relaxed">
-                Our PostgreSQL concurrency engine locks your selected slot instantly for 15 minutes to guarantee zero race conditions.
+                Pick a time slot that suits you best. Your selected time is instantly reserved and confirmed, so you never have to worry about long clinic waits.
               </p>
+              <div className="mt-auto pt-4 border-t border-surface-container-highest/60 flex items-center gap-2 text-[11px] text-on-surface-variant">
+                <ShieldCheck className="w-4 h-4 text-primary shrink-0" />
+                <span>Instant Guaranteed Confirmation</span>
+              </div>
             </div>
 
-            <div className="p-6 rounded-2xl bg-surface border border-surface-container-highest/80 shadow-xs flex flex-col gap-3">
-              <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold text-sm">
-                03
+            {/* Step 3 */}
+            <div className="group p-7 rounded-3xl bg-surface border border-surface-container-highest/80 hover:border-primary/40 shadow-xs hover:shadow-lg transition-all duration-300 flex flex-col gap-4 relative">
+              <div className="flex items-center justify-between">
+                <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold text-base shadow-xs group-hover:scale-105 transition-transform">
+                  03
+                </div>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20">
+                  Step 3
+                </span>
               </div>
-              <h3 className="text-base font-bold text-on-surface">Attend Private Consultation</h3>
+              <h3 className="text-lg font-bold text-on-surface group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+                Consult &amp; Stay Healthy
+              </h3>
               <p className="text-xs text-on-surface-variant leading-relaxed">
-                Connect with your doctor through your authenticated care portal with private records and verified digital consultation history.
+                Meet your doctor at the clinic or online. Receive your digital prescription, treatment plan, and follow-up guidance straight to your private portal.
               </p>
+              <div className="mt-auto pt-4 border-t border-surface-container-highest/60 flex items-center gap-2 text-[11px] text-on-surface-variant">
+                <Clock className="w-4 h-4 text-emerald-500 shrink-0" />
+                <span>Instant Digital Prescriptions</span>
+              </div>
             </div>
           </div>
         </div>

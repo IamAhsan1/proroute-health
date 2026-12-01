@@ -35,12 +35,12 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({ currentUser, onLogou
                 <Stethoscope className="w-4 h-4 text-on-primary" />
               </div>
               <span className="font-headline font-bold text-xl tracking-tight text-on-surface">
-                ProRoute <span className="text-primary text-xs font-semibold">HEALTH</span>
+                CuraLink <span className="text-primary text-xs font-semibold">HEALTH</span>
               </span>
             </div>
 
             <p className="text-xs text-on-surface-variant leading-relaxed max-w-sm">
-              ProRoute is a verified healthcare appointment network connecting patients with board-certified medical doctors. Instant online appointment booking and encrypted health record protection.
+              CuraLink is a verified healthcare appointment network connecting patients with board-certified medical doctors. Instant online appointment booking and encrypted health record protection.
             </p>
 
             <div className="flex flex-col gap-1.5 text-xs text-outline mt-2">
@@ -55,19 +55,25 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({ currentUser, onLogou
             </div>
           </div>
 
-          {/* Column 2: For Patients (3 cols) */}
+          {/* Column 2: Platform & Patients (3 cols) */}
           <div className="md:col-span-3 flex flex-col gap-3 text-xs">
             <span className="text-xs font-semibold text-on-surface">
-              For Patients
+              Platform &amp; Patients
             </span>
             <Link to="/doctors" className="text-on-surface-variant hover:text-primary transition-colors">
               Find Board-Certified Doctors
             </Link>
-            <Link to="/doctors" className="text-on-surface-variant hover:text-primary transition-colors">
-              Clinical Specialties Taxonomy
+            <Link to="/how-it-works" className="text-on-surface-variant hover:text-primary transition-colors">
+              How It Works
             </Link>
-            <Link to="/doctors" className="text-on-surface-variant hover:text-primary transition-colors">
-              Online Consultation Schedule
+            <Link to="/specialties" className="text-on-surface-variant hover:text-primary transition-colors">
+              Medical Specialties
+            </Link>
+            <Link to="/about" className="text-on-surface-variant hover:text-primary transition-colors">
+              About CuraLink
+            </Link>
+            <Link to="/contact" className="text-on-surface-variant hover:text-primary transition-colors">
+              Contact &amp; Support Desk
             </Link>
             {currentUser?.role === 'PATIENT' ? (
               <Link to="/portal/dashboard" className="text-secondary font-semibold hover:underline">
@@ -85,15 +91,18 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({ currentUser, onLogou
             <span className="text-xs font-semibold text-on-surface">
               For Medical Practitioners
             </span>
+            <Link to="/join-as-doctor" className="text-on-surface-variant hover:text-primary transition-colors">
+              Why Join CuraLink Network
+            </Link>
             <Link to="/login?role=doctor" className="text-on-surface-variant hover:text-primary transition-colors">
               Doctor Credentialing &amp; Sign In
             </Link>
             <Link to="/register?role=doctor" className="text-on-surface-variant hover:text-primary transition-colors">
               Apply for PMDC Verification
             </Link>
-            <span className="text-on-surface-variant/60 cursor-default">
-              Clinical Scheduling Engine
-            </span>
+            <Link to="/how-it-works" className="text-on-surface-variant hover:text-primary transition-colors">
+              Clinical Scheduling Rules
+            </Link>
             {currentUser?.role === 'DOCTOR' && (
               <Link to="/doctor/dashboard" className="text-secondary font-semibold hover:underline">
                 Doctor Practice Workspace
@@ -116,14 +125,27 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({ currentUser, onLogou
             </p>
             <div className="flex items-center gap-1.5 text-on-surface-variant mt-1">
               <Mail className="w-3.5 h-3.5 text-outline" />
-              <span>care@proroute.com</span>
+              <Link to="/contact" className="hover:text-primary transition-colors">care@curalink.health</Link>
             </div>
+            <Link to="/contact" className="text-primary hover:underline text-[11px] font-semibold">
+              Open Support Ticket &rarr;
+            </Link>
           </div>
         </div>
 
         {/* Bottom Legal & Copyright Bar */}
         <div className="max-w-7xl mx-auto border-t border-surface-container-highest/50 mt-12 pt-6 flex flex-col sm:flex-row justify-between items-center text-[11px] text-outline gap-4">
-          <span>© 2026 ProRoute Healthcare Systems. All rights reserved.</span>
+          <div className="flex items-center gap-3">
+            <span>© 2026 CuraLink Healthcare Systems. All rights reserved.</span>
+            <span className="text-outline/40">•</span>
+            <Link to="/privacy" className="hover:text-primary transition-colors">
+              Privacy Policy
+            </Link>
+            <span className="text-outline/40">•</span>
+            <Link to="/terms" className="hover:text-primary transition-colors">
+              Terms of Service
+            </Link>
+          </div>
           <div className="flex items-center gap-4">
             <span className="flex items-center gap-1.5 text-primary">
               <span className="w-2 h-2 rounded-full bg-primary" />

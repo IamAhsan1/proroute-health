@@ -82,13 +82,13 @@ export const PatientLayout: React.FC<PatientLayoutProps> = ({ currentUser, onLog
 
   return (
     <DashboardShell
-      brandName="ProRoute"
-      brandTag="HEALTH"
+      brandName="CuraLink"
+      brandTag="CARE"
       brandIcon={HeartPulse}
       brandColorClass="text-primary"
       portalName="Patient Portal"
       breadcrumbTitle={getBreadcrumbTitle()}
-      storageKey="proroute-patient-sidebar-collapsed"
+      storageKey="CuraLink-patient-sidebar-collapsed"
       currentUser={currentUser}
       userDisplayName={patientDisplayName}
       userRoleBadge="Verified Patient"

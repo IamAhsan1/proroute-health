@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Calendar,
   Clock,
-  DollarSign,
+  CreditCard,
   AlertCircle,
   CheckCircle2,
   X,
@@ -189,7 +189,7 @@ export const BookingConfirmModal: React.FC<BookingConfirmModalProps> = ({
           <button
             onClick={onClose}
             aria-label="Close booking modal"
-            className="p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors"
+            className="p-1.5 rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high active:scale-95 transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/40"
           >
             <X className="w-5 h-5" />
           </button>
@@ -393,7 +393,7 @@ export const BookingConfirmModal: React.FC<BookingConfirmModalProps> = ({
 
                 <div className="flex items-center justify-between pt-2 border-t border-surface-container-highest/60">
                   <span className="text-on-surface-variant flex items-center gap-1.5 font-medium">
-                    <DollarSign className="w-3.5 h-3.5 text-primary" />
+                    <CreditCard className="w-3.5 h-3.5 text-primary" />
                     <span>Consultation Fee</span>
                   </span>
                   <span className="text-primary font-bold text-sm">

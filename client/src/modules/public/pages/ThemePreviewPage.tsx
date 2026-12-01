@@ -8,7 +8,7 @@ import {
   ShieldCheck,
   Calendar,
   Clock,
-  DollarSign,
+  CreditCard,
   Star,
   Users,
   CheckCircle2,
@@ -59,7 +59,7 @@ export const ThemePreviewPage: React.FC = () => {
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="font-headline font-bold text-base text-on-surface leading-tight">
-                  ProRoute Theme Visual Inspector
+                  CuraLink Theme Visual Inspector
                 </h1>
                 <span className="px-2 py-0.5 rounded-full bg-primary/15 text-primary text-[10px] font-mono font-bold">
                   LIVE TOKENS
@@ -287,7 +287,7 @@ const ThemeShowcaseContent: React.FC<ThemeShowcaseContentProps> = ({
                 <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-primary to-secondary flex items-center justify-center text-white">
                   <Stethoscope className="w-4 h-4" />
                 </div>
-                <span className="font-headline font-bold text-sm text-on-surface">ProRoute</span>
+                <span className="font-headline font-bold text-sm text-on-surface">CuraLink</span>
                 <span className="text-[9px] font-mono px-1 rounded bg-primary/15 text-primary font-bold">DOC</span>
               </div>
 
@@ -369,11 +369,11 @@ const ThemeShowcaseContent: React.FC<ThemeShowcaseContentProps> = ({
               <div className="p-3.5 rounded-xl bg-surface-container border border-surface-container-highest flex items-center justify-between">
                 <div>
                   <span className="text-[11px] text-outline uppercase font-semibold">Weekly Revenue</span>
-                  <p className="text-2xl font-headline font-bold text-on-surface mt-0.5">$5,760</p>
+                  <p className="text-2xl font-headline font-bold text-on-surface mt-0.5">Rs. 450,000</p>
                   <span className="text-[10px] text-secondary font-medium">85% Payout rate</span>
                 </div>
                 <div className="w-9 h-9 rounded-xl bg-secondary/10 text-secondary flex items-center justify-center">
-                  <DollarSign className="w-4 h-4" />
+                  <CreditCard className="w-4 h-4" />
                 </div>
               </div>
 
@@ -474,7 +474,7 @@ const ThemeShowcaseContent: React.FC<ThemeShowcaseContentProps> = ({
                     <td className="py-2.5 px-3.5">
                       <Badge variant="success" className="text-[9px]">Confirmed</Badge>
                     </td>
-                    <td className="py-2.5 px-3.5 text-right font-bold text-secondary">$65.00</td>
+                    <td className="py-2.5 px-3.5 text-right font-bold text-secondary">Rs. 2,500</td>
                   </tr>
                   <tr>
                     <td className="py-2.5 px-3.5 font-medium text-on-surface">Fatima Noor</td>
@@ -483,7 +483,7 @@ const ThemeShowcaseContent: React.FC<ThemeShowcaseContentProps> = ({
                     <td className="py-2.5 px-3.5">
                       <Badge variant="warning" className="text-[9px]">Awaiting Join</Badge>
                     </td>
-                    <td className="py-2.5 px-3.5 text-right font-bold text-secondary">$50.00</td>
+                    <td className="py-2.5 px-3.5 text-right font-bold text-secondary">Rs. 2,000</td>
                   </tr>
                   <tr>
                     <td className="py-2.5 px-3.5 font-medium text-on-surface">Kamran Shah</td>
@@ -492,7 +492,7 @@ const ThemeShowcaseContent: React.FC<ThemeShowcaseContentProps> = ({
                     <td className="py-2.5 px-3.5">
                       <Badge variant="secondary" className="text-[9px]">Rescheduled</Badge>
                     </td>
-                    <td className="py-2.5 px-3.5 text-right font-bold text-secondary">$65.00</td>
+                    <td className="py-2.5 px-3.5 text-right font-bold text-secondary">Rs. 2,500</td>
                   </tr>
                 </tbody>
               </table>
@@ -602,16 +602,16 @@ const ThemeShowcaseContent: React.FC<ThemeShowcaseContentProps> = ({
 
             {/* Field 4: Consultation Fee */}
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-semibold text-on-surface">Consultation Fee (USD)</label>
+              <label className="text-xs font-semibold text-on-surface">Consultation Fee (PKR)</label>
               <div className="relative flex items-center">
-                <span className="absolute left-3 text-secondary font-bold text-xs">$</span>
+                <span className="absolute left-3 text-secondary font-bold text-xs">Rs.</span>
                 <input
                   type="number"
-                  defaultValue={65}
-                  className="w-full bg-surface-container-low text-on-surface font-mono text-xs rounded-xl pl-7 pr-3.5 py-2.5 border border-surface-container-highest focus:outline-none focus:border-primary shadow-sm"
+                  defaultValue={2500}
+                  className="w-full bg-surface-container-low text-on-surface font-mono text-xs rounded-xl pl-9 pr-3.5 py-2.5 border border-surface-container-highest focus:outline-none focus:border-primary shadow-sm"
                 />
               </div>
-              <span className="text-[10px] text-outline">Fixed standard consultation charge per session.</span>
+              <span className="text-[10px] text-outline">Fixed standard consultation charge in PKR per session.</span>
             </div>
 
             {/* Field 5: Medical Document Upload Component (Full Width) */}
@@ -858,7 +858,7 @@ const ThemeShowcaseContent: React.FC<ThemeShowcaseContentProps> = ({
                 </div>
                 <div className="flex justify-between pt-1 border-t border-surface-container-highest">
                   <span className="text-outline">Consultation Fee:</span>
-                  <span className="font-bold text-secondary text-sm">$65.00</span>
+                  <span className="font-bold text-secondary text-sm">Rs. 2,500</span>
                 </div>
               </div>
 
@@ -907,7 +907,7 @@ const ThemeShowcaseContent: React.FC<ThemeShowcaseContentProps> = ({
 
           <div className="flex flex-col gap-2">
             <p className="text-sm text-on-surface leading-relaxed">
-              <strong>Body Text:</strong> ProRoute connects patients with thoroughly verified physicians across recognized medical boards. Instant consultation booking guarantees protected slots with zero double-booking.
+              <strong>Body Text:</strong> CuraLink connects patients with thoroughly verified physicians across recognized medical boards. Instant consultation booking guarantees protected slots with zero double-booking.
             </p>
             <p className="text-xs text-on-surface-variant leading-relaxed">
               <strong>Muted Explanatory Text:</strong> All clinical document uploads are preserved with medical confidentiality protocols. Records are accessible strictly during authorized visit windows.
@@ -1020,7 +1020,7 @@ const ThemeShowcaseContent: React.FC<ThemeShowcaseContentProps> = ({
             <div className="flex items-center justify-between pt-2 border-t border-surface-container-highest">
               <div>
                 <span className="text-[10px] text-outline uppercase font-semibold block">Consultation Fee</span>
-                <span className="text-base font-headline font-bold text-secondary">$65.00</span>
+                <span className="text-base font-headline font-bold text-secondary">Rs. 2,500</span>
               </div>
               <Button size="sm" className="gap-1 text-xs">
                 <span>Book Appointment</span>
@@ -1100,7 +1100,7 @@ const ThemeShowcaseContent: React.FC<ThemeShowcaseContentProps> = ({
             </div>
             <div className="flex items-center justify-between pt-2 border-t border-surface-container-highest font-bold text-sm">
               <span className="text-on-surface">Total Amount Paid:</span>
-              <span className="text-secondary">$65.00</span>
+              <span className="text-secondary">Rs. 2,500</span>
             </div>
           </div>
 

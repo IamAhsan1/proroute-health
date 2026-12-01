@@ -29,6 +29,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ currentUser, onLogout 
       return isSuperAdmin ? 'Super Admin Governance Overview' : 'Admin Dashboard Overview';
     }
     if (location.pathname.includes('/admin/verifications')) return 'Doctor Verification Queue';
+    if (location.pathname.includes('/admin/doctors')) return 'Doctor Accounts & Suspension Management';
     if (location.pathname.includes('/admin/specialties')) return 'Medical Specialties Directory';
     if (location.pathname.includes('/admin/bookings')) return 'Appointments & Bookings';
     if (location.pathname.includes('/admin/payments')) return 'Billing & Payouts';
@@ -54,6 +55,11 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ currentUser, onLogout 
           to: '/admin/verifications',
           label: 'Doctor Verification Queue',
           icon: ClipboardCheck,
+        },
+        {
+          to: '/admin/doctors',
+          label: 'Doctor Roster & Status',
+          icon: Stethoscope,
         },
         {
           to: '/admin/specialties',
@@ -95,13 +101,13 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ currentUser, onLogout 
 
   return (
     <DashboardShell
-      brandName="ProRoute"
-      brandTag={isSuperAdmin ? 'SUPER ADMIN' : 'ADMIN'}
+      brandName="CuraLink"
+      brandTag={isSuperAdmin ? 'SUPER ADMIN' : 'GOVERNANCE'}
       brandIcon={ShieldAlert}
       brandColorClass="text-primary"
       portalName={isSuperAdmin ? 'Super Admin Console' : 'Admin Console'}
       breadcrumbTitle={getBreadcrumbTitle()}
-      storageKey="proroute-admin-sidebar-collapsed"
+      storageKey="CuraLink-admin-sidebar-collapsed"
       currentUser={currentUser}
       userRoleBadge={isSuperAdmin ? 'Super Administrator' : 'Administrator'}
       userRoleBadgeVariant="admin"
@@ -131,7 +137,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ currentUser, onLogout 
           <DropdownMenuItem asChild>
             <Link to="/admin/specialties" className="flex items-center gap-2 w-full">
               <Stethoscope className="w-3.5 h-3.5 text-primary" />
-              Specialties Taxonomy
+              Medical Specialties
             </Link>
           </DropdownMenuItem>
 

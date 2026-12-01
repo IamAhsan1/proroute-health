@@ -23,8 +23,8 @@ const queryClient = new QueryClient({
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>
     <QueryClientProvider client={queryClient}>
-      <ThemeProvider defaultTheme="dark" storageKey="proroute-theme">
-        <CurrencyProvider defaultCurrency="PKR" storageKey="proroute-currency">
+      <ThemeProvider defaultTheme="dark" storageKey="curalink-theme">
+        <CurrencyProvider defaultCurrency="PKR" storageKey="curalink-currency">
           <App />
         </CurrencyProvider>
       </ThemeProvider>

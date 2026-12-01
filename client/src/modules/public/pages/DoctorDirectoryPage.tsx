@@ -6,7 +6,6 @@ import { doctorService, PublicDoctor } from '../../../services/doctor.service';
 import { DoctorCard } from '../components/DoctorCard';
 import { DirectorySearchToolbar } from '../components/DirectorySearchToolbar';
 import { SpecialtyFilterChips } from '../components/SpecialtyFilterChips';
-import { useCurrency } from '../../../context/CurrencyContext';
 import {
   UserCheck,
   SearchX,
@@ -24,10 +23,9 @@ export const DoctorDirectoryPage: React.FC = () => {
 
   const [selectedSpecialtyId, setSelectedSpecialtyId] = useState<string>(urlSpecialty);
   const [searchQuery, setSearchQuery] = useState<string>(urlSearch);
-  const [maxFee, setMaxFee] = useState<number>(200);
+  const [maxFee, setMaxFee] = useState<number>(10000);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [sortBy, setSortBy] = useState<'recommended' | 'fee-asc' | 'fee-desc' | 'experience' | 'name'>('recommended');
-  const { currency, rate } = useCurrency();
   const [undoSnapshot, setUndoSnapshot] = useState<{
     specialtyId: string;
     search: string;
@@ -77,7 +75,7 @@ export const DoctorDirectoryPage: React.FC = () => {
       doctorService.getPublicDoctors({
         specialtyId: selectedSpecialtyId || undefined,
         search: searchQuery.trim() || undefined,
-        maxFee: maxFee > 0 ? maxFee : undefined,
+        maxFee: maxFee > 0 && maxFee < 10000 ? maxFee : undefined,
       }),
     staleTime: 1000 * 60 * 2,
   });
@@ -93,7 +91,7 @@ export const DoctorDirectoryPage: React.FC = () => {
     return 0;
   });
 
-  const hasActiveFilters = Boolean(selectedSpecialtyId || searchQuery || maxFee < 500);
+  const hasActiveFilters = Boolean(selectedSpecialtyId || searchQuery || maxFee < 10000);
 
   const handleSelectSpecialty = (id: string) => {
     setSelectedSpecialtyId(id);
@@ -120,7 +118,7 @@ export const DoctorDirectoryPage: React.FC = () => {
   };
 
   const handleResetFilters = () => {
-    if (selectedSpecialtyId || searchQuery || maxFee !== 500) {
+    if (selectedSpecialtyId || searchQuery || maxFee !== 10000) {
       setUndoSnapshot({
         specialtyId: selectedSpecialtyId,
         search: searchQuery,
@@ -129,7 +127,7 @@ export const DoctorDirectoryPage: React.FC = () => {
     }
     setSelectedSpecialtyId('');
     setSearchQuery('');
-    setMaxFee(500);
+    setMaxFee(10000);
     setSearchParams({});
   };
 
@@ -204,12 +202,9 @@ export const DoctorDirectoryPage: React.FC = () => {
                     Specialty: {specialties.find((s) => s.id === undoSnapshot.specialtyId)?.name || 'Selected'}
                   </span>
                 )}
-                {undoSnapshot.maxFee < 500 && (
+                {undoSnapshot.maxFee < 10000 && (
                   <span className="text-on-surface-variant font-medium ml-1">
-                    Max Fee:{' '}
-                    {currency === 'PKR'
-                      ? `Rs. ${Math.round(undoSnapshot.maxFee * rate).toLocaleString('en-PK')}`
-                      : `$${undoSnapshot.maxFee}`}
+                    Max Fee: Rs. {undoSnapshot.maxFee.toLocaleString('en-PK')}
                   </span>
                 )}
               </span>
@@ -326,16 +321,11 @@ export const DoctorDirectoryPage: React.FC = () => {
                   </button>
                 </span>
               )}
-              {maxFee < 500 && (
+              {maxFee < 10000 && (
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface border border-surface-container-highest text-xs text-on-surface font-semibold shadow-xs animate-in fade-in zoom-in-95 duration-150 motion-reduce:animate-none">
-                  <span>
-                    Under{' '}
-                    {currency === 'PKR'
-                      ? `Rs. ${Math.round(maxFee * rate).toLocaleString('en-PK')}`
-                      : `$${maxFee}`}
-                  </span>
+                  <span>Under Rs. {maxFee.toLocaleString('en-PK')}</span>
                   <button
-                    onClick={() => setMaxFee(500)}
+                    onClick={() => setMaxFee(10000)}
                     className="text-outline hover:text-error transition-colors p-0.5 rounded cursor-pointer"
                     aria-label="Remove fee filter"
                   >
@@ -400,15 +390,13 @@ export const DoctorDirectoryPage: React.FC = () => {
               <p className="text-xs text-on-surface-variant max-w-md">
                 We couldn&apos;t find any verified practitioners matching your selected criteria. Try adjusting your specialty or search query.
               </p>
-              {hasActiveFilters && (
-                <button
-                  type="button"
-                  onClick={handleResetFilters}
-                  className="mt-2 text-xs font-semibold text-primary hover:underline cursor-pointer"
-                >
-                  Reset all filters
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={handleResetFilters}
+                className="mt-2 text-xs font-semibold text-primary hover:underline cursor-pointer"
+              >
+                Reset all filters
+              </button>
             </div>
           ) : viewMode === 'grid' ? (
             <div key="grid-view" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-in fade-in duration-200 motion-reduce:animate-none">

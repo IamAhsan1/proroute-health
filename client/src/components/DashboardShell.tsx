@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Outlet, NavLink, Link } from 'react-router-dom';
 import { UserProfile } from '../api/client';
+import { UserAvatar } from './UserAvatar';
 import {
   LucideIcon,
   Search,
@@ -13,8 +14,6 @@ import {
   Globe,
 } from 'lucide-react';
 import {
-  Avatar,
-  AvatarFallback,
   Badge,
   Button,
   DropdownMenu,
@@ -27,6 +26,7 @@ import {
   SheetContent,
 } from './ui';
 import { ThemeToggle } from './ThemeToggle';
+import { CuraLinkLogo } from './CuraLinkLogo';
 
 export interface NavItem {
   to: string;
@@ -44,7 +44,7 @@ export interface NavGroup {
 export interface DashboardShellProps {
   // Brand Configuration
   brandName?: string;
-  brandTag: string; // e.g. "SEC-OPS" | "CLINICAL" | "HEALTH"
+  brandTag?: string; // e.g. "SEC-OPS" | "CLINICAL" | "HEALTH" (optional for minimal sidebar)
   brandIcon: LucideIcon;
   brandColorClass?: string; // e.g. "text-primary" | "text-secondary"
 
@@ -74,13 +74,12 @@ export interface DashboardShellProps {
 }
 
 export const DashboardShell: React.FC<DashboardShellProps> = ({
-  brandName = 'ProRoute',
+  brandName: _brandName = 'CuraLink',
   brandTag,
-  brandIcon: BrandIcon,
+  brandIcon: _BrandIcon,
   brandColorClass = 'text-primary',
   currentUser,
   userDisplayName,
-  userInitial,
   userRoleBadge,
   userRoleBadgeVariant = 'default',
   userSecurityNotice,
@@ -114,10 +113,6 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
     currentUser?.patient?.name ||
     (currentUser?.email ? currentUser.email.split('@')[0] : 'User');
 
-  const initial =
-    userInitial ||
-    (displayName ? displayName.charAt(0).toUpperCase() : 'U');
-
   return (
     <div className="w-full h-screen overflow-hidden bg-background text-on-surface flex flex-col md:flex-row selection:bg-primary-container selection:text-on-primary-container">
       {/* 1. Desktop Fixed Sidebar (Persistent Slate-Navy in both Light and Dark modes) */}
@@ -138,83 +133,37 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                 variant="ghost"
                 size="icon"
                 onClick={toggleSidebar}
-                className="w-10 h-10 rounded-xl bg-slate-800/80 border border-slate-700/70 flex items-center justify-center shadow-sm hover:bg-slate-700 hover:scale-105 transition-all group shrink-0"
+                className="size-10 rounded-xl bg-slate-800/80 border border-slate-700/70 flex items-center justify-center shadow-sm hover:bg-slate-700 hover:scale-105 transition-all group shrink-0"
                 title="Expand Sidebar"
               >
-                <BrandIcon className={`w-5 h-5 ${brandColorClass} group-hover:scale-110 transition-transform`} />
+                <CuraLinkLogo variant="icon" size={24} mode="dark" />
               </Button>
             ) : (
               <>
-                <Link to="/" className="flex items-center gap-3 group overflow-hidden">
-                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-slate-800 to-slate-900 border border-slate-700/80 flex items-center justify-center shadow-md group-hover:scale-105 transition-transform shrink-0">
-                    <BrandIcon className={`w-5 h-5 ${brandColorClass}`} />
-                  </div>
-                  <div className="flex flex-col min-w-0 transition-opacity duration-200">
-                    <div className="flex items-center gap-2">
-                      <span className="font-headline font-bold text-[15px] tracking-tight text-white truncate">
-                        {brandName}
-                      </span>
-                      <span className="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-primary/20 text-sky-300 border border-primary/30 tracking-wide uppercase">
-                        {brandTag}
-                      </span>
-                    </div>
-                    <span className="text-[11px] text-slate-400 font-medium truncate mt-0.5">
-                      {portalName}
+                <Link to="/" className="flex items-center gap-2 group overflow-hidden">
+                  <CuraLinkLogo size={26} mode="dark" />
+                  {brandTag && (
+                    <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-primary/20 text-primary border border-primary/30 shrink-0">
+                      {brandTag}
                     </span>
-                  </div>
+                  )}
                 </Link>
 
                 <Button
                   variant="ghost"
                   size="icon"
                   onClick={toggleSidebar}
-                  className="h-8 w-8 text-slate-400 hover:text-white hover:bg-slate-800/60 shrink-0 hidden md:flex rounded-lg transition-colors"
+                  className="size-8 text-slate-400 hover:text-white hover:bg-slate-800/60 shrink-0 hidden md:flex rounded-lg transition-colors"
                   title="Collapse Sidebar"
                 >
-                  <PanelLeftClose className="w-4 h-4" />
+                  <PanelLeftClose className="size-4" />
                 </Button>
               </>
             )}
           </div>
 
-          {/* User Identity Card */}
-          <div className={`p-3 mx-2.5 my-2.5 rounded-2xl bg-slate-900/70 border border-slate-800/80 flex flex-col gap-2 transition-all ${isCollapsed ? 'items-center px-1' : ''}`}>
-            <div className={`flex items-center ${isCollapsed ? 'justify-center' : 'gap-2.5'}`}>
-              <Avatar className="h-9 w-9 border border-slate-700 bg-slate-800 text-white shrink-0">
-                <AvatarFallback className={`font-headline font-bold text-xs ${brandColorClass} bg-slate-800`}>
-                  {initial}
-                </AvatarFallback>
-              </Avatar>
-
-              {!isCollapsed && (
-                <div className="flex flex-col min-w-0 flex-1">
-                  <span className="text-xs font-bold text-white truncate">
-                    {displayName}
-                  </span>
-                  <span className="text-[10px] font-mono text-slate-400 truncate">
-                    {currentUser?.email}
-                  </span>
-                </div>
-              )}
-            </div>
-
-            {!isCollapsed && (
-              <div className="flex items-center justify-between pt-1 border-t border-slate-800/60">
-                <Badge variant={userRoleBadgeVariant} className="text-[10px]">
-                  {userRoleBadge}
-                </Badge>
-                {extraBadgeText && (
-                  <span className={`flex items-center gap-1 text-[11px] font-medium ${brandColorClass}`}>
-                    {ExtraBadgeIcon && <ExtraBadgeIcon className="w-3.5 h-3.5" />}
-                    {extraBadgeText}
-                  </span>
-                )}
-              </div>
-            )}
-          </div>
-
           {/* Navigation Links */}
-          <nav className="p-2 flex flex-col gap-1">
+          <nav className="p-3 flex flex-col gap-1">
             {navGroups.map((group, gIdx) => (
               <React.Fragment key={gIdx}>
                 {group.heading && !isCollapsed && (
@@ -280,23 +229,42 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
           </nav>
         </div>
 
-        {/* Sidebar Footer */}
+        {/* Sidebar Footer: Sleek User Profile Block & Actions */}
         <div className={`border-t border-slate-800/80 flex flex-col gap-2 shrink-0 ${isCollapsed ? 'p-2.5 items-center' : 'p-3'}`}>
-          {!isCollapsed && (
-            <div className="p-2 rounded-xl bg-slate-900/60 border border-slate-800/60 text-[10px] text-slate-400 flex items-center gap-2">
-              <Sparkles className={`w-3.5 h-3.5 ${brandColorClass} shrink-0`} />
-              <span className="truncate">{userSecurityNotice}</span>
-            </div>
-          )}
+          <div className={`flex items-center ${isCollapsed ? 'justify-center p-1' : 'gap-3 p-2 rounded-xl bg-slate-900/60 border border-slate-800/60'}`}>
+            <UserAvatar
+              userId={currentUser?.id}
+              avatarKey={currentUser?.avatarUrl}
+              name={displayName}
+              className="size-8.5 border border-slate-700 bg-slate-800 text-white shrink-0 rounded-lg shadow-xs"
+              fallbackClassName={`font-headline font-bold text-xs ${brandColorClass} bg-slate-800`}
+            />
+
+            {!isCollapsed && (
+              <div className="flex flex-col min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-xs font-bold text-white truncate">
+                    {displayName}
+                  </span>
+                  <span className="text-[10px] text-emerald-400 font-mono font-bold">
+                    ● Active
+                  </span>
+                </div>
+                <span className="text-[10px] font-mono text-slate-400 truncate">
+                  {currentUser?.email}
+                </span>
+              </div>
+            )}
+          </div>
 
           <Button
             variant="destructive"
             size="sm"
             onClick={onLogout}
             title="End Session"
-            className={`flex items-center justify-center gap-2 text-xs font-semibold ${isCollapsed ? 'w-10 h-10 p-0 rounded-xl' : 'w-full'}`}
+            className={`flex items-center justify-center gap-2 text-xs font-semibold ${isCollapsed ? 'size-10 p-0 rounded-xl' : 'w-full'}`}
           >
-            <LogOut className="w-4 h-4 shrink-0" />
+            <LogOut className="size-4 shrink-0" />
             {!isCollapsed && <span>End Session</span>}
           </Button>
         </div>
@@ -336,7 +304,13 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
 
             <ThemeToggle />
 
-            <Button variant="outline" size="icon" className="h-8 w-8 relative text-outline hover:text-on-surface">
+            <Button
+              variant="outline"
+              size="icon"
+              className="h-8 w-8 relative text-outline hover:text-on-surface"
+              title="Notifications"
+              aria-label="Notifications"
+            >
               <Bell className="w-4 h-4" />
               <span className="w-2 h-2 rounded-full bg-primary absolute top-1.5 right-1.5" />
             </Button>
@@ -347,11 +321,13 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="sm" className="gap-2 px-1.5 sm:px-2 hover:bg-surface-container-high/60 h-8">
-                  <Avatar className="h-7 w-7 border-surface-container-highest bg-surface-container-high text-on-surface">
-                    <AvatarFallback className={`text-[11px] font-bold ${brandColorClass}`}>
-                      {initial}
-                    </AvatarFallback>
-                  </Avatar>
+                  <UserAvatar
+                    userId={currentUser?.id}
+                    avatarKey={currentUser?.avatarUrl}
+                    name={displayName}
+                    className="h-7 w-7 border-surface-container-highest bg-surface-container-high text-on-surface"
+                    fallbackClassName={`text-[11px] font-bold ${brandColorClass}`}
+                  />
                   <span className="text-xs font-semibold text-on-surface hidden sm:inline max-w-[120px] truncate">
                     {displayName}
                   </span>
@@ -415,40 +391,32 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
       <Sheet open={isMobileOpen} onOpenChange={setIsMobileOpen}>
         <SheetContent side="left" className="w-72 p-0 flex flex-col justify-between bg-[#0b1329] border-r border-slate-800/80 text-slate-200">
           <div className="flex flex-col h-full overflow-y-auto no-scrollbar">
-            {/* Header */}
+            {/* Mobile Header */}
             <div className="p-4 border-b border-slate-800/80 flex items-center justify-between min-h-[64px]">
               <Link
                 to="/"
                 onClick={() => setIsMobileOpen(false)}
-                className="flex items-center gap-3 group overflow-hidden"
+                className="flex items-center gap-2 group overflow-hidden"
               >
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-slate-800 to-slate-900 border border-slate-700/80 flex items-center justify-center shadow-md">
-                  <BrandIcon className={`w-5 h-5 ${brandColorClass}`} />
-                </div>
-                <div className="flex flex-col min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="font-headline font-bold text-[15px] tracking-tight text-white truncate">
-                      {brandName}
-                    </span>
-                    <span className="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-primary/20 text-sky-300 border border-primary/30 tracking-wide uppercase">
-                      {brandTag}
-                    </span>
-                  </div>
-                  <span className="text-[11px] text-slate-400 font-medium truncate mt-0.5">
-                    {portalName}
+                <CuraLinkLogo size={26} mode="dark" />
+                {brandTag && (
+                  <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-primary/20 text-primary border border-primary/30 shrink-0">
+                    {brandTag}
                   </span>
-                </div>
+                )}
               </Link>
             </div>
 
             {/* Mobile User Card */}
             <div className="p-3 mx-2.5 my-2.5 rounded-2xl bg-slate-900/70 border border-slate-800/80 flex flex-col gap-2">
               <div className="flex items-center gap-2.5">
-                <Avatar className="h-9 w-9 border border-slate-700 bg-slate-800 text-white shrink-0">
-                  <AvatarFallback className={`font-headline font-bold text-xs ${brandColorClass} bg-slate-800`}>
-                    {initial}
-                  </AvatarFallback>
-                </Avatar>
+                <UserAvatar
+                  userId={currentUser?.id}
+                  avatarKey={currentUser?.avatarUrl}
+                  name={displayName}
+                  className="h-9 w-9 border border-slate-700 bg-slate-800 text-white shrink-0"
+                  fallbackClassName={`font-headline font-bold text-xs ${brandColorClass} bg-slate-800`}
+                />
                 <div className="flex flex-col min-w-0 flex-1">
                   <span className="text-xs font-bold text-white truncate">
                     {displayName}
