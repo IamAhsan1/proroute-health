@@ -1,9 +1,10 @@
-# ProRoute — Master Engineering & System Architecture Specification
+# CuraLink (formerly ProRoute) — Master Engineering & System Architecture Specification
 
-**Project Name:** ProRoute Healthcare Platform  
+**Project Name:** CuraLink Healthcare Platform  
 **Repository:** [github.com/IamAhsan1/proroute-health](https://github.com/IamAhsan1/proroute-health)  
 **Author:** Senior Backend & Architecture Team  
 **Architecture Style:** Domain-Oriented Modular Monolith (Microservices-Ready)  
+**Last Updated:** 2026-12-01  
 
 ---
 
@@ -17,6 +18,7 @@
    - [Phase 2: Specialties & Professional Doctor Verification](#phase-2-specialties--professional-doctor-verification)
    - [Phase 3: Doctor Availability & Weekly Slot Management](#phase-3-doctor-availability--weekly-slot-management)
    - [Phase 4: Concurrency-Safe Booking Lifecycle](#phase-4-concurrency-safe-booking-lifecycle)
+   - [Phase 6: Private Medical Document Management with Amazon S3](#phase-6-private-medical-document-management-with-amazon-s3)
 6. [Architectural Hardening & Production Reliability](#6-architectural-hardening--production-reliability)
    - [Canonical REST API Versioning (`/api/v1`)](#canonical-rest-api-versioning-apiv1)
    - [Deep Health Checks & Neon Database Probing](#deep-health-checks--neon-database-probing)
@@ -130,8 +132,8 @@ ProRoute follows a 10-phase Full-Stack Vertical Slice milestone execution plan (
 | **02** | Specialties & Professional Doctor Verification | Backend + Directory/Profile/Admin UI | **COMPLETED (100% Verified)** | [`docs/phases/phase-02-specialties-verification.md`](./phases/phase-02-specialties-verification.md) |
 | **03** | Doctor Availability & Weekly Slot Management | Backend + Slot Picker Calendar UI | **COMPLETED (100% Verified)** | [`docs/phases/phase-03-doctor-availability-scheduling.md`](./phases/phase-03-doctor-availability-scheduling.md) |
 | **04** | Concurrency-Safe Booking Lifecycle | Backend + Booking & Consultation Queue UI | **COMPLETED (100% Verified)** | [`docs/phases/phase-04-concurrency-safe-booking-lifecycle.md`](./phases/phase-04-concurrency-safe-booking-lifecycle.md) |
-| **05** | Payment Strategy, Webhooks & Idempotency | Backend + Checkout & Receipt UI | Planned | Roadmap Phase 5 |
-| **06** | Private Medical Document Management with Amazon S3 | Backend + S3 Document Vault UI | Planned | Roadmap Phase 6 |
+| **05** | Payment Strategy, Webhooks & Idempotency | Backend + Checkout & Receipt UI | **Next (Plans Ready)** | Roadmap Phase 5 |
+| **06** | Private Medical Document Management with Amazon S3 | Backend + S3 Vault, PMDC PDF & Avatars UI | **COMPLETED (100% Verified)** | [`docs/phases/phase-06-private-medical-document-management-s3.md`](./phases/phase-06-private-medical-document-management-s3.md) |
 | **07** | Real-Time Authenticated In-Appointment Communication | Socket.IO + Consultation Chat UI | Planned | Roadmap Phase 7 |
 | **08** | Constrained AI Triage & Specialist Routing | Python / Node AI Service + Intake Wizard UI | Planned | Roadmap Phase 8 |
 | **09** | Role-Based Dashboards & Patient/Doctor Portal Polish | Integrated Patient Hub, Doctor Portal & Admin Control | Planned | Roadmap Phase 9 |
@@ -192,6 +194,17 @@ ProRoute follows a 10-phase Full-Stack Vertical Slice milestone execution plan (
   - Complete frontend vertical slice: `BookingConfirmModal` with 409 conflict auto-recovery, Patient Consultation Dashboard (`/portal/appointments`), Doctor Consultation Queue (`/doctor/appointments`), and policy-aware `CancelAppointmentModal`.
   - Full Test Suite: **31 server test files (171 passing tests) + 9 client test files (33 passing tests) = 204/204 passing tests (100% green)**.
 
+### Phase 6: Private Medical Document Management with Amazon S3 (Completed Ahead of Phase 5)
+- **Completed:** 2026-11-25 (with Super-Admin Governance & CuraLink Rebranding verified 2026-12-01)
+- **Detailed Report:** See [Phase 6 Specification Document](./phases/phase-06-private-medical-document-management-s3.md).
+- **Key Highlights:**
+  - Direct-to-cloud encrypted uploads (`SSE-S3 / AES256`) via 900-second presigned `PUT` URLs behind `IStorageService` (`S3StorageService` + `MockStorageService`).
+  - Three applied Prisma migrations: `20261124150000_add_medical_documents_model`, `20261125130000_add_admin_invitations`, and `20261125140000_tighten_schema_and_patient_documents`.
+  - Strict IDOR/BOLA authorization gates and S3 key prefix validation across `LAB_REPORT`, `PRESCRIPTION`, `IMAGING_XRAY`, `DOCTOR_CREDENTIAL` (5MB PDF), and `AVATAR` (2MB image).
+  - Full-stack UI delivery: `AppointmentDocumentVault`, Doctor PMDC PDF dropzone, Admin presigned PDF viewer, and `AvatarUpload` with Google OAuth photo capture.
+  - Platform extensions: `SUPER_ADMIN` role, admin team invitations (`/api/v1/admin/invitations`), staff governance (`/api/v1/admin/staff`), doctor suspension/reactivation (`/admin/doctors`), adversarial red-team penetration test suite (`adversarial-penetration.test.ts`), and full CuraLink rebrand with public trust pages and lazy route loading.
+  - Full Test Suite: **32 server test files (232 passing tests) + 12 client test files (49 passing tests) = 281/281 passing tests (100% green)**, 0 build errors.
+
 ---
 
 ## 6. Architectural Hardening & Production Reliability
@@ -231,18 +244,11 @@ Post-Phase 3 architectural hardening brought enterprise resilience and operation
 
 ## 7. Upcoming Milestone Previews
 
-### Phase 5: Payment Strategy, Webhooks & Idempotency
+### Phase 5: Payment Strategy, Webhooks & Idempotency *(Next)*
 - **Objectives:**
-  - Stripe Checkout & Elements integration with pre-authorization holds.
-  - Idempotent webhook event ingestion with replay protection.
-  - Doctor payout calculations and platform commission ledger.
-
-### Phase 6: Private Medical Document Management with Amazon S3
-- **Objectives:**
-  - Encrypted Amazon S3 bucket storage with private access policies.
-  - Short-lived presigned download URLs with strict ownership validation (IDOR/BOLA protection).
-  - Secure patient intake forms and doctor clinical notes upload.
-  - Upgrade Doctor credential verification (`credentialDocumentUrl`) from raw URL input to S3 PDF upload with Admin signed-URL preview, plus Profile Picture (`avatarUrl`) S3 upload for Doctors & Patients.
+  - Pluggable `IPaymentStrategy` abstraction and Checkout session integration for `PENDING` holds.
+  - Cryptographically verified, idempotent webhook ingestion with replay protection.
+  - Atomic `PENDING -> CONFIRMED` transition, refund triggers, and `/portal/billing` + `/admin/payments` UI.
 
 ### Phase 7: Real-Time Authenticated In-Appointment Communication
 - **Objectives:**

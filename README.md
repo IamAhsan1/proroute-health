@@ -1,4 +1,4 @@
-# ProRoute — Production-Grade Healthcare Appointment Platform
+# CuraLink — Production-Grade Healthcare Appointment Platform
 
 <p align="center">
   <img src="https://img.shields.io/badge/Node.js-v20%2B-339933?style=for-the-badge&logo=node.js&logoColor=white" alt="Node.js" />
@@ -7,11 +7,11 @@
   <img src="https://img.shields.io/badge/React-18-61DAFB?style=for-the-badge&logo=react&logoColor=black" alt="React" />
   <img src="https://img.shields.io/badge/Vite-5.x-646CFF?style=for-the-badge&logo=vite&logoColor=white" alt="Vite" />
   <img src="https://img.shields.io/badge/PostgreSQL-Neon_Serverless-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL" />
-  <img src="https://img.shields.io/badge/Tests-204%20Passed-brightgreen?style=for-the-badge&logo=vitest&logoColor=white" alt="Tests" />
+  <img src="https://img.shields.io/badge/Tests-281%20Passed-brightgreen?style=for-the-badge&logo=vitest&logoColor=white" alt="Tests" />
   <img src="https://img.shields.io/badge/Security-IDOR%20Protected-8A2BE2?style=for-the-badge&logo=shield&logoColor=white" alt="Security" />
 </p>
 
-ProRoute is a production-oriented, full-stack healthcare appointment and consultation platform designed to connect patients with verified doctors across multiple clinical medical specialties. Built with a **React 18 + Vite + TypeScript** frontend and a domain-driven modular **Express 5 + TypeScript** backend, it features concurrency-safe booking, mathematical interval slot expansion, multi-timezone determinism, anti-tampering credential verification, and strict IDOR/BOLA security guarantees.
+CuraLink is a production-oriented, full-stack healthcare appointment and consultation platform designed to connect patients with verified doctors across multiple clinical medical specialties. Built with a **React 18 + Vite + TypeScript** frontend and a domain-driven modular **Express 5 + TypeScript** backend, it features concurrency-safe booking, mathematical interval slot expansion, multi-timezone determinism, anti-tampering credential verification, and strict IDOR/BOLA security guarantees.
 
 ---
 
@@ -41,20 +41,26 @@ flowchart TD
         ProfMod["Professionals & Verification (/api/v1/professionals)"]
         AvailMod["Dynamic Slot Expansion Engine (/api/v1/doctor/availability)"]
         ApptMod["Appointments & Concurrency Engine (/api/v1/appointments)"]
+        DocMod["Private S3 Document Vault (/api/v1/documents)"]
+        AdminMod["Super-Admin Governance (/api/v1/admin/*)"]
         ErrH["Centralized AppError & Prisma Sanitizer"]
         AuthM --> AuthMod
         AuthM --> UserMod
         AuthM --> ProfMod
         AuthM --> AvailMod
         AuthM --> ApptMod
+        AuthM --> DocMod
+        AuthM --> AdminMod
     end
 
     subgraph DataStorage ["Data & Persistence Layer"]
         Prisma["Prisma ORM 5.22.0"]
         NeonDB[("PostgreSQL (AWS Neon Serverless)")]
         RedisQueue[("Redis + BullMQ (Hold Expiration & Workers)")]
+        S3Store[("Amazon S3 / Mock (AES256 Private Vault)")]
         BackendModules --> Prisma --> NeonDB
         BackendModules -.-> RedisQueue
+        DocMod --> S3Store
     end
 ```
 
@@ -89,11 +95,18 @@ flowchart TD
 - **Instant JWT Revocation:** Redis-backed `user:revoked_before` check collapsing token lifespan to 0.0s upon global logout or password reset.
 - **Clinical Policy Protection:** 2-hour advance cancellation window for confirmed consultations; mandatory clinical reason for doctor cancellations.
 
-### 5. International Dual Currency & UI Modernization
-- **PKR & USD Dual Currency Switcher:** 1-click header pill switcher (`[ PKR | USD ]`) in `Navbar.tsx` powered by `CurrencyContext.tsx` with live forex rates from open exchange API and 1-hour caching.
-- **Consistent Layout Shell:** Shared `DashboardShell.tsx` with persistent collapsed sidebar state and mobile drawer navigation.
+### 5. Private Medical Document Management with Amazon S3 (Phase 6)
+- **Zero-Trust Direct-to-Cloud Uploads:** Browsers stream encrypted files (`SSE-S3 / AES256`) directly to private storage via 900-second presigned `PUT` URLs, avoiding API server memory buffering.
+- **Pluggable Storage (`IStorageService`):** Decouples `S3StorageService` (AWS SDK v3) and `MockStorageService` (offline local dev & tests) via `StorageServiceFactory`.
+- **Strict IDOR / BOLA Gates:** Appointment clinical documents are strictly limited to the appointment's patient, assigned doctor, or admins; S3 key prefixes (`appointments/`, `credentials/`, `avatars/`, `documents/`) are validated at confirmation.
+- **Clinical Vault, PMDC Dropzone & Avatars:** Includes `AppointmentDocumentVault` inside consultation details, PDF dropzone for doctor licensure verification, Admin presigned PDF viewer, and `AvatarUpload` with Google OAuth photo capture.
 
-### 6. Production Hardening & Security Standards
+### 6. Super-Admin Governance, Dual Currency & UI Modernization
+- **Super-Admin Operations:** Dedicated `/admin/login` gateway, `SUPER_ADMIN` staff invitations (`/api/v1/admin/invitations`), staff management (`/api/v1/admin/staff`), and doctor suspension/reactivation (`/admin/doctors`).
+- **PKR & USD Dual Currency Switcher:** 1-click header pill switcher (`[ PKR | USD ]`) in `Navbar.tsx` powered by `CurrencyContext.tsx` with live forex rates from open exchange API and 1-hour caching.
+- **Consistent Layout Shell & Lazy Routing:** Shared `DashboardShell.tsx` with persistent collapsed sidebar state, mobile drawer navigation, and route-level lazy loading (`Loadable`).
+
+### 7. Production Hardening & Security Standards
 - **Canonical API Versioning:** All endpoints strictly versioned under `/api/v1`.
 - **Global Rate Limiting:** 300 requests / 15 min in production (2000 req / 15 min in dev/test) with RFC draft-7 `RateLimit-*` headers and bypass for health probes.
 - **Deep Database Health Check (`GET /health`):** Probes PostgreSQL connectivity via raw SQL queries, returning 503 Service Unavailable on database disconnect.
@@ -130,11 +143,16 @@ ProRoute1/
 │   │   ├── lib/                          # Structured Pino logger, Argon2, JWT service
 │   │   ├── middleware/                   # Auth, RequestId, RateLimit, Error Sanitizer
 │   │   ├── modules/
+│   │   │   ├── admin/                    # Super-Admin governance (Invitations, Staff)
+│   │   │   ├── appointments/             # Concurrency-safe booking & state machine
 │   │   │   ├── auth/                     # Authentication, sessions, verification tokens
 │   │   │   ├── availability/             # Slot expansion service, schedule controllers
+│   │   │   ├── documents/                # Private S3 storage, presigned URLs, IDOR vault
 │   │   │   ├── professionals/            # Doctor profiles, verification state machine
 │   │   │   ├── specialties/              # Medical specialties taxonomy
 │   │   │   └── users/                    # User accounts, /me scoping
+│   │   ├── queues/                       # BullMQ appointment expiration & email queues
+│   │   ├── workers/                      # Background hold-expiration & email workers
 │   │   ├── services/                     # Transactional email service
 │   │   ├── app.ts                        # Express application factory & middleware chain
 │   │   └── server.ts                     # HTTP listener & graceful shutdown handlers
@@ -170,6 +188,16 @@ ProRoute1/
 | `PATCH` | `/api/v1/appointments/:id/cancel` | Participant | Cancel consultation (enforcing 2-hour policy & doctor reasons) |
 | `PATCH` | `/api/v1/appointments/:id/confirm` | Participant | Pre-Phase 5 confirmation bridge for holds with fee |
 | `PATCH` | `/api/v1/appointments/:id/status` | Doctor | Transition consultation status (`IN_PROGRESS`, `COMPLETED`, `NO_SHOW`) |
+| `POST` | `/api/v1/documents/presign-upload` | Authenticated | Issue 900s presigned `PUT` URL after MIME/size & ownership check |
+| `POST` | `/api/v1/documents/confirm` | Authenticated | Validate S3 key prefix and persist `MedicalDocument` metadata |
+| `GET` | `/api/v1/documents/:id/download-url` | Participant / Admin | Issue 900s presigned `GET` download URL (strict IDOR check) |
+| `GET` | `/api/v1/documents/appointment/:appointmentId` | Participant / Admin | List active medical documents attached to an appointment |
+| `GET` | `/api/v1/documents/credential/:professionalId` | Owner Doctor / Admin | Presigned `GET` URL for doctor's PMDC credential PDF |
+| `DELETE` | `/api/v1/documents/:id` | Owner / Admin | Soft-archive document and delete underlying S3 object |
+| `POST` | `/api/v1/auth/admin/login` | Admin / Super Admin | Dedicated administrative login gateway |
+| `POST/GET/DELETE` | `/api/v1/admin/invitations` | Super Admin | Create, list, and revoke administrative team invitations |
+| `GET/PATCH/DELETE` | `/api/v1/admin/staff` | Super Admin | Manage administrative staff status and accounts |
+| `GET/PATCH` | `/api/v1/admin/doctors` | Admin / Super Admin | Review, approve, reject, suspend, and reactivate doctors |
 
 ---
 
@@ -244,20 +272,20 @@ Open [http://localhost:5173](http://localhost:5173) in your browser.
 
 ## 🧪 Automated Testing Suite
 
-ProRoute enforces rigorous automated testing covering authentication flows, security boundaries, slot calculations, and timezone determinism.
+CuraLink enforces rigorous automated testing covering authentication flows, security boundaries, adversarial penetration vectors, slot calculations, concurrency races, and S3 document IDOR isolation.
 
 ```bash
-# Run server Vitest test suite (31 test suites | 171 tests)
+# Run server Vitest test suite (32 test suites | 232 tests)
 npm run test:server
 
-# Run client Vitest test suite (9 test suites | 33 tests)
+# Run client Vitest test suite (12 test suites | 49 tests)
 npm run test:client
 
 # Production client type-check and bundle build
 npm run build:client
 ```
 
-**Total Test Coverage:** 40 test files / 204 tests passing (100% green).
+**Total Test Coverage:** 44 test files / 281 tests passing (100% green).
 
 ---
 
@@ -267,8 +295,8 @@ npm run build:client
 - [x] **Phase 2: Specialties & Professional Doctor Verification** (Completed)
 - [x] **Phase 3: Doctor Availability & Slot Management** (Completed)
 - [x] **Phase 4: Concurrency-Safe Booking Lifecycle** (Completed)
-- [ ] **Phase 5: Payment Strategy, Webhooks & Idempotency** (Next)
-- [ ] **Phase 6: Private Medical Document Management with Amazon S3**
+- [ ] **Phase 5: Payment Strategy, Webhooks & Idempotency** (Next — Plans Ready)
+- [x] **Phase 6: Private Medical Document Management with Amazon S3** (Completed)
 - [ ] **Phase 7: Real-Time Authenticated In-Appointment Communication**
 - [ ] **Phase 8: Constrained AI Triage & Specialist Routing**
 - [ ] **Phase 9: Role-Based Dashboards & Patient/Doctor Portal Polish**
