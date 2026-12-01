@@ -14,7 +14,7 @@ describe('GET /health (Deep Health Check)', () => {
     expect(response.body).toHaveProperty('database', 'connected');
     expect(response.body).toHaveProperty('timestamp');
     expect(response.body).toHaveProperty('uptime');
-    expect(response.body).toHaveProperty('service', 'ProRoute API');
+    expect(response.body).toHaveProperty('service', 'CuraLink API');
     expect(response.headers['x-request-id']).toBeDefined();
   });
 
