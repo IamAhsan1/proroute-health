@@ -1,0 +1,49 @@
+# Dependencies (reinstalled cleanly inside Docker via npm ci)
+node_modules
+**/node_modules
+
+# Build outputs
+dist
+**/dist
+build
+**/build
+coverage
+**/coverage
+
+# Git & VCS metadata
+.git
+.gitignore
+
+# Secrets & local environment files (NEVER bake into Docker images!)
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
+
+# Local planning, AI workspace, design mockups, and docs
+.planning
+.agents
+.vscode
+.idea
+.github
+stitch
+docs
+GEMINI.md
+PROGRESS.md
+README.md
+*.md
+
+# Frontend source (not needed for backend API image)
+client/src
+client/public
+client/index.html
+client/vite.config.ts
+client/tsconfig*.json
+
+# Logs & OS junk
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
