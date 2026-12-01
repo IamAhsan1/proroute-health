@@ -14,6 +14,8 @@ const envSchema = z.object({
   JWT_REFRESH_SECRET: z.string().min(16, 'JWT_REFRESH_SECRET must be at least 16 characters'),
   CORS_ORIGIN: z.string().default('http://localhost:5173'),
   CLIENT_URL: z.string().url().default('http://localhost:5173'),
+  COOKIE_SAME_SITE: z.enum(['strict', 'lax', 'none']).default('strict'),
+  COOKIE_DOMAIN: z.string().optional(),
   SMTP_HOST: z.string().optional(),
   SMTP_PORT: z.coerce.number().default(587),
   SMTP_USER: z.string().optional(),

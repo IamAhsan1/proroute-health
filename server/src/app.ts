@@ -32,9 +32,23 @@ export const createApp = (): Application => {
   app.use(requestIdMiddleware);
   app.use(helmet());
   app.use(httpLogger);
+  const allowedOrigins = config.CORS_ORIGIN.split(',')
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+
   app.use(
     cors({
-      origin: config.CORS_ORIGIN,
+      origin: (requestOrigin, callback) => {
+        // Allow non-browser requests (health probes, curl, server-to-server webhooks)
+        if (!requestOrigin) {
+          return callback(null, true);
+        }
+        const normalizedOrigin = requestOrigin.replace(/\/+$/, '');
+        if (allowedOrigins.includes(normalizedOrigin)) {
+          return callback(null, true);
+        }
+        return callback(null, false);
+      },
       credentials: true,
     })
   );
