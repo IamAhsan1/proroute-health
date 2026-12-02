@@ -7,8 +7,15 @@
   <img src="https://img.shields.io/badge/React-18-61DAFB?style=for-the-badge&logo=react&logoColor=black" alt="React" />
   <img src="https://img.shields.io/badge/Vite-5.x-646CFF?style=for-the-badge&logo=vite&logoColor=white" alt="Vite" />
   <img src="https://img.shields.io/badge/PostgreSQL-Neon_Serverless-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL" />
-  <img src="https://img.shields.io/badge/Tests-281%20Passed-brightgreen?style=for-the-badge&logo=vitest&logoColor=white" alt="Tests" />
+  <img src="https://img.shields.io/badge/Tests-283%20Passed-brightgreen?style=for-the-badge&logo=vitest&logoColor=white" alt="Tests" />
   <img src="https://img.shields.io/badge/Security-IDOR%20Protected-8A2BE2?style=for-the-badge&logo=shield&logoColor=white" alt="Security" />
+  <img src="https://img.shields.io/badge/CI-GitHub_Actions-2088FF?style=for-the-badge&logo=githubactions&logoColor=white" alt="CI" />
+  <img src="https://img.shields.io/badge/Docker-Multi--Stage-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Docker" />
+</p>
+
+<p align="center">
+  <strong>🌐 Live Production App:</strong> <a href="https://curalink.online">https://curalink.online</a> &nbsp;•&nbsp;
+  <strong>🩺 Live API Health:</strong> <a href="https://api.curalink.online/health">https://api.curalink.online/health</a>
 </p>
 
 CuraLink is a production-oriented, full-stack healthcare appointment and consultation platform designed to connect patients with verified doctors across multiple clinical medical specialties. Built with a **React 18 + Vite + TypeScript** frontend and a domain-driven modular **Express 5 + TypeScript** backend, it features concurrency-safe booking, mathematical interval slot expansion, multi-timezone determinism, anti-tampering credential verification, and strict IDOR/BOLA security guarantees.
@@ -275,7 +282,7 @@ Open [http://localhost:5173](http://localhost:5173) in your browser.
 CuraLink enforces rigorous automated testing covering authentication flows, security boundaries, adversarial penetration vectors, slot calculations, concurrency races, and S3 document IDOR isolation.
 
 ```bash
-# Run server Vitest test suite (32 test suites | 232 tests)
+# Run server Vitest test suite (33 test suites | 234 tests)
 npm run test:server
 
 # Run client Vitest test suite (12 test suites | 49 tests)
@@ -285,7 +292,7 @@ npm run test:client
 npm run build:client
 ```
 
-**Total Test Coverage:** 44 test files / 281 tests passing (100% green).
+**Total Test Coverage:** 45 test files / 283 tests passing (100% green), enforced automatically on every PR by `.github/workflows/ci.yml`.
 
 ---
 
