@@ -17,6 +17,7 @@
     "test": "npm run test --workspaces --if-present",
     "test:server": "npm run test --workspace=server",
     "test:client": "npm run test --workspace=client",
+    "load:test": "node server/scripts/load-test.mjs",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "typecheck": "npm run lint --workspaces --if-present",

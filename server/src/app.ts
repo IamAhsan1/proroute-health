@@ -6,6 +6,7 @@ import { config } from './config/index.js';
 import { httpLogger, logger } from './lib/logger.js';
 import { prisma } from './lib/prisma.js';
 import { requestIdMiddleware } from './middleware/requestId.middleware.js';
+import { metricsMiddleware } from './middleware/metrics.middleware.js';
 import { globalApiRateLimiter } from './middleware/rateLimit.middleware.js';
 import { errorHandler } from './middleware/error.middleware.js';
 import authRoutes from './modules/auth/auth.routes.js';
@@ -19,6 +20,7 @@ import appointmentRoutes from './modules/appointments/appointment.routes.js';
 import documentRoutes from './modules/documents/document.routes.js';
 import adminInvitationRoutes from './modules/admin/invitations/admin-invitation.routes.js';
 import adminStaffRoutes from './modules/admin/staff/admin-staff.routes.js';
+import adminMetricsRoutes from './modules/admin/metrics/admin-metrics.routes.js';
 
 export const createApp = (): Application => {
   const app: Application = express();
@@ -30,6 +32,7 @@ export const createApp = (): Application => {
 
   // Baseline Security & Middleware
   app.use(requestIdMiddleware);
+  app.use(metricsMiddleware);
   app.use(helmet());
   app.use(httpLogger);
   const allowedOrigins = config.CORS_ORIGIN.split(',')
@@ -106,6 +109,7 @@ export const createApp = (): Application => {
     app.use(`${prefix}/documents`, documentRoutes);
     app.use(`${prefix}/admin/invitations`, adminInvitationRoutes);
     app.use(`${prefix}/admin/staff`, adminStaffRoutes);
+    app.use(`${prefix}/admin/metrics`, adminMetricsRoutes);
   };
 
   mountRoutes('/api/v1');
