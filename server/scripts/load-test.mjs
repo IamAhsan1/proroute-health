@@ -83,7 +83,7 @@ async function discoverEndpoints() {
         const to = new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString().slice(0, 10);
         targets.push({
           label: 'GET /api/v1/doctors/:id/slots',
-          path: `/api/v1/doctors/${firstDoc.id}/slots?from=${from}&to=${to}`,
+          path: `/api/v1/doctors/${firstDoc.id}/slots?startDate=${from}&endDate=${to}`,
         });
       }
     }

@@ -6,11 +6,31 @@ import {
   UpdateSpecialtyInput,
 } from './specialty.types.js';
 
+const SPECIALTIES_CACHE_TTL_MS = 60 * 1000; // 60 seconds TTL for read-mostly catalog
+
 export class SpecialtyService {
+  private activeSpecialtiesCache: { data: SpecialtyResponseDto[]; expiresAt: number } | null = null;
+
   constructor(private repo: SpecialtyRepository = specialtyRepository) {}
 
+  public clearCache(): void {
+    this.activeSpecialtiesCache = null;
+  }
+
   public async getAllSpecialties(): Promise<SpecialtyResponseDto[]> {
-    return this.repo.findAllActive();
+    // Bypass cache in test environment so mocked repository unit tests remain isolated
+    const useCache = process.env.NODE_ENV !== 'test';
+    const now = Date.now();
+
+    if (useCache && this.activeSpecialtiesCache && this.activeSpecialtiesCache.expiresAt > now) {
+      return this.activeSpecialtiesCache.data;
+    }
+
+    const data = await this.repo.findAllActive();
+    if (useCache) {
+      this.activeSpecialtiesCache = { data, expiresAt: now + SPECIALTIES_CACHE_TTL_MS };
+    }
+    return data;
   }
 
   public async getSpecialtyBySlug(slug: string): Promise<SpecialtyResponseDto> {
@@ -51,12 +71,14 @@ export class SpecialtyService {
       throw new ConflictError(`Specialty slug '${slug}' already exists`);
     }
 
-    return this.repo.create({
+    const created = await this.repo.create({
       name: input.name.trim(),
       slug,
       description: input.description?.trim(),
       icon: input.icon?.trim() || 'stethoscope',
     });
+    this.clearCache();
+    return created;
   }
 
   public async updateSpecialty(id: string, input: UpdateSpecialtyInput) {
@@ -72,12 +94,14 @@ export class SpecialtyService {
       }
     }
 
-    return this.repo.update(id, {
+    const updated = await this.repo.update(id, {
       ...(input.name !== undefined && { name: input.name.trim() }),
       ...(input.description !== undefined && { description: input.description ? input.description.trim() : null }),
       ...(input.icon !== undefined && { icon: input.icon ? input.icon.trim() : null }),
       ...(input.isActive !== undefined && { isActive: input.isActive }),
     });
+    this.clearCache();
+    return updated;
   }
 
   public async deleteSpecialty(id: string) {
@@ -93,7 +117,9 @@ export class SpecialtyService {
       );
     }
 
-    return this.repo.delete(id);
+    const deleted = await this.repo.delete(id);
+    this.clearCache();
+    return deleted;
   }
 }
 

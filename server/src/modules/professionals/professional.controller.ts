@@ -11,7 +11,6 @@ import { availabilityRepository } from '../availability/availability.repository.
 import { expandDoctorSlots } from '../availability/slot-expansion.service.js';
 import { appointmentRepository } from '../appointments/appointment.repository.js';
 import { NotFoundError } from '../../utils/apiErrors.js';
-import { VerificationStatus } from '@prisma/client';
 
 const doctorSlotsQuerySchema = z
   .object({
@@ -217,11 +216,6 @@ export class ProfessionalController {
     const { id } = adminActionParamsSchema.parse(req.params);
     const query = doctorSlotsQuerySchema.parse(req.query);
 
-    const doctor = await this.service.getApprovedDoctorById(id);
-    if (!doctor) {
-      throw new NotFoundError('Doctor not found or not active');
-    }
-
     const todayStr = new Date().toISOString().slice(0, 10);
     const fourteenDaysLater = new Date(Date.now() + 13 * 86400000).toISOString().slice(0, 10);
 
@@ -234,15 +228,21 @@ export class ProfessionalController {
     const appointmentQueryStart = new Date(rangeStart.getTime() - 24 * 60 * 60 * 1000);
     const appointmentQueryEnd = new Date(rangeEnd.getTime() + 24 * 60 * 60 * 1000);
 
-    const [rules, overrides, activeAppointments] = await Promise.all([
-      availabilityRepository.getAvailabilities(doctor.id),
-      availabilityRepository.getOverrides(doctor.id, rangeStart, rangeEnd),
+    // Execute all 4 independent DB reads in a single parallel round-trip (eliminates serial waterfall)
+    const [doctor, rules, overrides, activeAppointments] = await Promise.all([
+      this.service.getApprovedDoctorById(id),
+      availabilityRepository.getAvailabilities(id),
+      availabilityRepository.getOverrides(id, rangeStart, rangeEnd),
       appointmentRepository.findActiveAppointmentsForDoctor(
-        doctor.id,
+        id,
         appointmentQueryStart,
         appointmentQueryEnd
       ),
     ]);
+
+    if (!doctor) {
+      throw new NotFoundError('Doctor not found or not active');
+    }
 
     const expandedSlots = expandDoctorSlots({
       timezone: doctor.timezone || 'Asia/Karachi',
