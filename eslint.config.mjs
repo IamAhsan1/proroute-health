@@ -11,6 +11,7 @@ export default tseslint.config(
       '**/.agents/**',
       '**/coverage/**',
       'practice/**',
+      'tests/load/**',
     ],
   },
   js.configs.recommended,

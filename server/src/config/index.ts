@@ -31,6 +31,7 @@ const envSchema = z.object({
   AWS_S3_BUCKET: z.string().optional(),
   AWS_S3_ENDPOINT: z.string().optional(),
   STORAGE_PROVIDER: z.enum(['s3', 'mock']).default('mock'),
+  METRICS_SCRAPE_TOKEN: z.string().min(16).optional(),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);
