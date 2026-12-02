@@ -56,6 +56,34 @@ export function getCalendarDayOfWeek(dateStr: string): number {
   return new Date(Date.UTC(year, month - 1, day, 12, 0, 0)).getUTCDay();
 }
 
+// Cache Intl.DateTimeFormat per IANA timezone (bounded at 100 entries) to avoid
+// re-instantiating V8's heavy ICU formatter ~400+ times per slot expansion request.
+const MAX_CACHED_TIMEZONES = 100;
+const timezoneFormatterCache = new Map<string, Intl.DateTimeFormat>();
+
+function getZonedFormatter(timeZone: string): Intl.DateTimeFormat {
+  const cached = timezoneFormatterCache.get(timeZone);
+  if (cached) return cached;
+
+  const formatter = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  });
+
+  if (timezoneFormatterCache.size >= MAX_CACHED_TIMEZONES) {
+    const oldestKey = timezoneFormatterCache.keys().next().value;
+    if (oldestKey) timezoneFormatterCache.delete(oldestKey);
+  }
+  timezoneFormatterCache.set(timeZone, formatter);
+  return formatter;
+}
+
 /**
  * Creates an exact UTC Date given a calendar date string (YYYY-MM-DD),
  * minutes into the day (e.g. 540 for 09:00), and an IANA timezone.
@@ -72,18 +100,9 @@ export function createUtcFromZonedTime(
   // Initial UTC guess
   const utcGuess = new Date(Date.UTC(year, month - 1, day, hours, minutes, 0, 0));
 
-  // Determine timezone offset difference using Intl.DateTimeFormat
+  // Determine timezone offset difference using cached Intl.DateTimeFormat
   try {
-    const formatter = new Intl.DateTimeFormat('en-US', {
-      timeZone,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: false,
-    });
+    const formatter = getZonedFormatter(timeZone);
 
     const getOffsetMinutes = (d: Date): number => {
       const parts = formatter.formatToParts(d);
