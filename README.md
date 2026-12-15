@@ -228,60 +228,114 @@ ProRoute1/
 
 ## 🚀 Getting Started
 
-### 1. Prerequisites
-- **Node.js**: `v20.x` or higher
-- **PostgreSQL**: Local instance or cloud database (e.g., [Neon Serverless](https://neon.tech))
-- **npm**: `v9.x` or higher
+### Prerequisites
+- **Node.js**: `v20.x` or higher (`npm v9+`)
+- **PostgreSQL 16**: Local instance, Docker (`docker compose up`), or [Neon Serverless](https://neon.tech)
+- **Optional:** Redis (Upstash / local) for BullMQ workers & instant JWT revocation (graceful in-memory fallback included for local dev)
 
-### 2. Environment Configuration
-Create a `.env` file in the `server/` directory:
+---
+
+### Option A: Local Development Setup (Recommended)
+
+#### 1. Clone & Install Dependencies
 ```bash
-cp server/.env.example server/.env
-```
-
-Ensure the following variables are configured:
-```env
-PORT=5000
-NODE_ENV=development
-DATABASE_URL="postgresql://user:password@host/database?sslmode=require"
-REDIS_URL="redis://default:password@host:port"
-JWT_ACCESS_SECRET="your-32-character-minimum-access-secret"
-JWT_REFRESH_SECRET="your-32-character-minimum-refresh-secret"
-CORS_ORIGIN="http://localhost:5173"
-CLIENT_URL="http://localhost:5173"
-```
-
-### 3. Install Dependencies
-```bash
+git clone https://github.com/IamAhsan1/proroute-health.git
+cd proroute-health
 npm install
 ```
 
-### 4. Database Setup & Migrations
+#### 2. Configure Environment Files
+```bash
+cp server/.env.example server/.env
+cp client/.env.example client/.env
+```
+Update `server/.env` with your PostgreSQL `DATABASE_URL` and strong `JWT_ACCESS_SECRET` / `JWT_REFRESH_SECRET` (minimum 16 characters; leave `client/.env` `VITE_API_URL=""` locally so Vite proxies `/api/*` to `http://localhost:5000`).
+
+#### 3. Generate Prisma Client, Run Migrations & Seed Demo Data
 ```bash
 # Generate Prisma Client
 npm run --workspace=server prisma:generate
 
-# Apply production migrations
+# Apply all sequential PostgreSQL migrations
 npm run --workspace=server prisma:migrate:prod
+
+# Seed specialties, SUPER_ADMIN, ADMIN, 6 approved doctors (+ Mon-Sat schedules), 1 pending doctor, and 2 patients
+npm run --workspace=server db:seed
 ```
 
-### 5. Running Development Servers
-Run backend and frontend concurrently:
+#### 4. Start Backend & Frontend Dev Servers
 ```bash
-# Terminal 1: Backend API (port 5000)
+# Terminal 1: Backend API (http://localhost:5000)
 npm run dev:server
 
-# Terminal 2: Frontend Client (port 5173)
+# Terminal 2: Frontend Client (http://localhost:5173)
 npm run dev:client
 ```
+Open **[http://localhost:5173](http://localhost:5173)** in your browser (or **[http://localhost:5173/admin/login](http://localhost:5173/admin/login)** for the Admin Governance Gateway).
 
-Open [http://localhost:5173](http://localhost:5173) in your browser.
+---
+
+### Option B: One-Command Production-Mirror Docker Stack (Backend + PostgreSQL 16 + Redis 7)
+```bash
+docker compose up --build
+```
+This spins up `postgres:16-alpine`, `redis:7-alpine` (`--maxmemory-policy noeviction`), and the multi-stage non-root `server/Dockerfile` container with automated startup `prisma migrate deploy` and `/health` probe on `http://localhost:5000`.
+
+---
+
+## 🔑 Local Seeded Demo Accounts (`db:seed`)
+
+Running `npm run --workspace=server db:seed` idempotently creates synthetic accounts across all 4 RBAC roles so you can immediately explore every portal locally:
+
+| Role | Portal URL | Email | Default Password | Pre-Seeded State |
+| :--- | :--- | :--- | :--- | :--- |
+| **`SUPER_ADMIN`** | `/admin/login` | `superadmin@curalink.health` | `SuperAdmin123!` | Full governance, staff invitations & `/api/v1/admin/metrics` |
+| **`ADMIN`** | `/admin/login` | `admin@curalink.health` | `Admin123!` | Doctor verifications queue & specialties CRUD |
+| **`DOCTOR` (Approved × 6)** | `/login` | `dr.ayesha@curalink.health` *(also `dr.bilal`, `dr.sana`, `dr.kamran`, `dr.zainab`, `dr.usman`)* | `Doctor123!` | Verified PMDC profile + active Mon–Sat split-shift schedules |
+| **`DOCTOR` (Pending × 1)** | `/login` | `dr.pending@curalink.health` | `Doctor123!` | Pending verification in `/admin/verifications` for review testing |
+| **`PATIENT` (Verified × 2)** | `/login` | `patient@curalink.health` *(and `patient2@curalink.health`)* | `Patient123!` | Verified profiles ready for slot booking, cancellation & IDOR checks |
+
+> **Security Note:** In `NODE_ENV=production`, `seed.ts` automatically skips synthetic demo accounts unless `SEED_DEMO_DATA=true` is explicitly set. Production administrative credentials for `https://curalink.online` are never published in this repository.
+
+---
+
+## ⚡ Performance Benchmarking, Load Testing & Live APM
+
+CuraLink ships with a zero-dependency nanosecond APM middleware (`server/src/lib/metrics.ts`), Prometheus OpenMetrics export, and an automated Load/Stress benchmark CLI (`server/scripts/load-test.mjs`).
+
+```bash
+# 1. Safe live smoke baseline (5 VUs × 8s — stays within production rate limits)
+npm run load:test -- --url=https://api.curalink.online --mode=smoke
+
+# 2. Local sustained load test (25 VUs × 15s) with Markdown report export
+npm run load:test -- --url=http://localhost:5000 --mode=load --out=local-load-report.md
+
+# 3. Local staged stress test (10 -> 30 -> 60 -> 100 VUs) for breaking-point discovery
+npm run load:test -- --url=http://localhost:5000 --mode=stress
+
+# 4. Industry-standard Grafana k6 script (optional, requires k6 installed)
+k6 run -e BASE_URL=http://localhost:5000 tests/load/curalink-k6.js
+```
+
+- **Live Per-Endpoint JSON Metrics (`SUPER_ADMIN`):** `GET /api/v1/admin/metrics` *(returns `avg`, `p50`, `p95`, `p99`, live 60s `RPS`, status breakdown & memory usage)*
+- **Prometheus / Grafana Cloud Scraper:** `GET /api/v1/admin/metrics/prometheus` *(protected via `SUPER_ADMIN` JWT or `METRICS_SCRAPE_TOKEN` Bearer header)*
+- **Full 3-Stage Benchmark Report:** See [docs/PERFORMANCE_BENCHMARK.md](./docs/PERFORMANCE_BENCHMARK.md) *(documents our `+342% RPS` and `-76% p95` production optimization journey)*.
+
+---
+
+## ☁️ CI/CD & Production Deployment Architecture
+
+- **Continuous Integration (`.github/workflows/ci.yml`):** 5-job parallel GitHub Actions pipeline (`Lint & Schema Validation`, `Server Tests + Ephemeral Postgres 16`, `Client Tests & Vite Build`, `PostgreSQL Migration Dry-Run`, and required `CI Gate` branch protection on `main`).
+- **Continuous Deployment:**
+  - **Frontend (`client/`):** Auto-deployed to **Vercel Edge CDN** (`https://curalink.online`) with SPA routing ([client/vercel.json](./client/vercel.json)) and automatic Preview URLs per PR.
+  - **Backend (`server/`):** Multi-stage non-root Docker container ([server/Dockerfile](./server/Dockerfile)) auto-deployed on **Render Singapore** (`https://api.curalink.online`) with automated startup `prisma migrate deploy` and deep `/health` probing.
+  - **Database & Observability:** **Neon Serverless PostgreSQL (Singapore)** with isolated `main` (Production) and `development` branches, plus **UptimeRobot** 5-minute deep `/health` monitoring.
 
 ---
 
 ## 🧪 Automated Testing Suite
 
-CuraLink enforces rigorous automated testing covering authentication flows, security boundaries, adversarial penetration vectors, slot calculations, concurrency races, and S3 document IDOR isolation.
+CuraLink enforces rigorous automated testing covering authentication flows, security boundaries, adversarial penetration vectors, slot calculations, concurrency races, S3 document IDOR isolation, and live APM metrics.
 
 ```bash
 # Run server Vitest test suite (34 test suites | 239 tests)
@@ -290,7 +344,11 @@ npm run test:server
 # Run client Vitest test suite (12 test suites | 49 tests)
 npm run test:client
 
-# Production client type-check and bundle build
+# Run ESLint across the entire monorepo
+npm run lint
+
+# Production builds
+npm run build:server
 npm run build:client
 ```
 
