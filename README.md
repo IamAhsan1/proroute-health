@@ -254,13 +254,15 @@ Update `server/.env` with your PostgreSQL `DATABASE_URL` and strong `JWT_ACCESS_
 #### 3. Generate Prisma Client, Run Migrations & Seed Demo Data
 ```bash
 # Generate Prisma Client
-npm run --workspace=server prisma:generate
+npm run db:generate
 
-# Apply all sequential PostgreSQL migrations
-npm run --workspace=server prisma:migrate:prod
+# Apply all existing PostgreSQL migrations (non-interactive — safe for fresh clones, CI, and prod)
+npm run db:migrate:deploy
+
+# (When editing schema.prisma locally to create a new migration, use: npm run db:migrate)
 
 # Seed specialties, SUPER_ADMIN, ADMIN, 6 approved doctors (+ Mon-Sat schedules), 1 pending doctor, and 2 patients
-npm run --workspace=server db:seed
+npm run db:seed
 ```
 
 #### 4. Start Backend & Frontend Dev Servers
@@ -285,7 +287,7 @@ This spins up `postgres:16-alpine`, `redis:7-alpine` (`--maxmemory-policy noevic
 
 ## 🔑 Local Seeded Demo Accounts (`db:seed`)
 
-Running `npm run --workspace=server db:seed` idempotently creates synthetic accounts across all 4 RBAC roles so you can immediately explore every portal locally:
+Running `npm run db:seed` idempotently creates synthetic accounts across all 4 RBAC roles so you can immediately explore every portal locally:
 
 | Role | Portal URL | Email | Default Password | Pre-Seeded State |
 | :--- | :--- | :--- | :--- | :--- |
