@@ -277,11 +277,15 @@ Open **[http://localhost:5173](http://localhost:5173)** in your browser (or **[h
 
 ---
 
-### Option B: One-Command Production-Mirror Docker Stack (Backend + PostgreSQL 16 + Redis 7)
+### Option B: One-Command Full-Stack Docker Compose (Frontend + API + PostgreSQL 16 + Redis 7)
 ```bash
-docker compose up --build
+# Start all 4 containers (Nginx Client on :5173, Express API on :5000, Postgres on :5434, Redis on :6380)
+docker compose up --build -d
+
+# Optional: Seed the fresh Docker PostgreSQL database with synthetic demo accounts
+DATABASE_URL="postgresql://curalink:curalink_dev_password@127.0.0.1:5434/curalink_db?schema=public" npm run db:seed
 ```
-This spins up `postgres:16-alpine`, `redis:7-alpine` (`--maxmemory-policy noeviction`), and the multi-stage non-root `server/Dockerfile` container with automated startup `prisma migrate deploy` and `/health` probe on `http://localhost:5000`.
+This spins up `postgres:16-alpine` (host port configurable via `POSTGRES_PORT`, default `5434`), `redis:7-alpine` (`--maxmemory-policy noeviction`, configurable via `REDIS_PORT`, default `6380`), the multi-stage non-root `server/Dockerfile` API container (auto-running `prisma migrate deploy`), and the Nginx `client/Dockerfile` SPA + `/api/` reverse proxy on **[http://localhost:5173](http://localhost:5173)**.
 
 ---
 

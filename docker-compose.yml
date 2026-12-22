@@ -15,7 +15,7 @@ services:
       POSTGRES_PASSWORD: curalink_dev_password
       POSTGRES_DB: curalink_db
     ports:
-      - "5432:5432"
+      - "${POSTGRES_PORT:-5434}:5432"
     volumes:
       - curalink_pg_data:/var/lib/postgresql/data
     healthcheck:
@@ -30,7 +30,7 @@ services:
     restart: unless-stopped
     command: ["redis-server", "--maxmemory-policy", "noeviction"]
     ports:
-      - "6379:6379"
+      - "${REDIS_PORT:-6380}:6379"
     volumes:
       - curalink_redis_data:/data
     healthcheck:
