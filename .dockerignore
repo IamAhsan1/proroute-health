@@ -35,13 +35,6 @@ PROGRESS.md
 README.md
 *.md
 
-# Frontend source (not needed for backend API image)
-client/src
-client/public
-client/index.html
-client/vite.config.ts
-client/tsconfig*.json
-
 # Logs & OS junk
 *.log
 npm-debug.log*
